@@ -11,6 +11,10 @@ const completo = BorradorDeSalon.desdeDTO({
   descripcion: '  Unas, pestanas y maquillaje.  ',
   telefono: ' 9988-7766 ',
   esencia: '  Empezamos en la sala de la casa.  ',
+  direccion: ' Colonia Los Alamos, frente a la pulperia ',
+  instagram: 'salon.delmy',
+  facebook: 'SalonDelmy',
+  tiktok: 'salon_delmy',
 })
 
 describe('BorradorDeSalon', () => {
@@ -27,6 +31,23 @@ describe('BorradorDeSalon', () => {
       expect(completo.con({ telefono: '' }).errores()).toEqual([])
       expect(completo.con({ telefono: '123' }).errores()).toHaveLength(1)
     })
+
+    it('el usuario de una red no puede ser un enlace', () => {
+      expect(completo.con({ instagram: 'https://sitio-falso.com' }).errores()).toEqual([
+        'El usuario de Instagram solo puede tener letras, numeros, punto y guion bajo (maximo 30). ' +
+          'Escribe solo el usuario, sin el enlace.',
+      ])
+    })
+
+    it('las redes son opcionales', () => {
+      expect(completo.con({ instagram: '', facebook: '', tiktok: '' }).errores()).toEqual([])
+    })
+  })
+
+  describe('con', () => {
+    it('quita el @ que la duena escribe, porque ya se ve dentro del campo', () => {
+      expect(completo.con({ tiktok: '@salon_delmy' }).campos.tiktok).toBe('salon_delmy')
+    })
   })
 
   describe('aDTO', () => {
@@ -42,11 +63,25 @@ describe('BorradorDeSalon', () => {
         descripcion: null,
         telefono: null,
         esencia: null,
+        direccion: null,
+        instagram: null,
+        facebook: null,
+        tiktok: null,
       })
     })
 
-    it('envia la esencia sin espacios de mas', () => {
+    it('envia la esencia y la direccion sin espacios de mas', () => {
       expect(completo.aDTO().esencia).toBe('Empezamos en la sala de la casa.')
+      expect(completo.aDTO().direccion).toBe('Colonia Los Alamos, frente a la pulperia')
+    })
+
+    it('envia el usuario de cada red', () => {
+      const { instagram, facebook, tiktok } = completo.aDTO()
+      expect({ instagram, facebook, tiktok }).toEqual({
+        instagram: 'salon.delmy',
+        facebook: 'SalonDelmy',
+        tiktok: 'salon_delmy',
+      })
     })
   })
 

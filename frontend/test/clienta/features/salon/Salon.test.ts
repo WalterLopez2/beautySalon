@@ -1,26 +1,33 @@
-// Pruebas unitarias del salon como lo ve la clienta: aqui, la esencia que
-// escribe la duena. Logica pura: no necesita dobles.
+// Pruebas unitarias del salon como lo ve la clienta: la esencia, la direccion
+// y las redes que escribe la duena. Logica pura: no necesita dobles.
 
 import { describe, expect, it } from 'vitest'
 import { Salon } from '../../../../src/clienta/features/salon/Salon.ts'
 import type { InformacionDelSalonDTO } from '../../../../src/compartido/tipos/api.ts'
 
-function salonCon(esencia: string | null): Salon {
+function salonCon(cambios: Partial<InformacionDelSalonDTO>): Salon {
   const informacion: InformacionDelSalonDTO = {
     nombre: 'Salon de Prueba',
     marca: null,
     eslogan: null,
     descripcion: null,
     telefono: null,
-    esencia,
+    esencia: null,
+    direccion: null,
+    instagram: null,
+    facebook: null,
+    tiktok: null,
+    ...cambios,
   }
   return Salon.desdeDTO({ informacion, reservas: null, diasDeAtencion: [] })
 }
 
+const sinInformacion = Salon.desdeDTO({ informacion: null, reservas: null, diasDeAtencion: [] })
+
 describe('Salon: nuestra esencia', () => {
   it('cada salto de linea que escribio la duena es un parrafo', () => {
     // Arrange
-    const salon = salonCon('Empezamos en la sala de la casa.\nHoy atendemos a todo Chamelecon.')
+    const salon = salonCon({ esencia: 'Empezamos en la sala de la casa.\nHoy atendemos a todo Chamelecon.' })
 
     // Act y Assert
     expect(salon.parrafosDeLaEsencia()).toEqual([
@@ -31,19 +38,61 @@ describe('Salon: nuestra esencia', () => {
 
   it('las lineas vacias y los espacios de mas no se muestran', () => {
     // Arrange: como queda al dejar una linea en blanco entre parrafos.
-    const salon = salonCon('  Primer parrafo.  \n\n   \nSegundo parrafo.\n')
+    const salon = salonCon({ esencia: '  Primer parrafo.  \n\n   \nSegundo parrafo.\n' })
 
     // Act y Assert
     expect(salon.parrafosDeLaEsencia()).toEqual(['Primer parrafo.', 'Segundo parrafo.'])
   })
 
   it('sin esencia no hay parrafos y la seccion no se muestra', () => {
-    expect(salonCon(null).parrafosDeLaEsencia()).toEqual([])
-    expect(salonCon('   ').parrafosDeLaEsencia()).toEqual([])
+    expect(salonCon({ esencia: null }).parrafosDeLaEsencia()).toEqual([])
+    expect(salonCon({ esencia: '   ' }).parrafosDeLaEsencia()).toEqual([])
   })
 
   it('un salon que todavia no tiene informacion tampoco tiene esencia', () => {
-    const sinInformacion = Salon.desdeDTO({ informacion: null, reservas: null, diasDeAtencion: [] })
     expect(sinInformacion.parrafosDeLaEsencia()).toEqual([])
+  })
+})
+
+describe('Salon: redes sociales', () => {
+  it('arma cada enlace con el dominio fijo de su red', () => {
+    // Arrange
+    const salon = salonCon({ instagram: 'salon.delmy', facebook: 'SalonDelmy', tiktok: 'salon_delmy' })
+
+    // Act y Assert
+    expect(salon.redes.map((red) => red.enlace)).toEqual([
+      'https://www.instagram.com/salon.delmy',
+      'https://www.facebook.com/SalonDelmy',
+      'https://www.tiktok.com/@salon_delmy',
+    ])
+  })
+
+  it('solo muestra las redes que la duena lleno', () => {
+    expect(salonCon({ tiktok: 'salon_delmy' }).redes.map((red) => red.nombre)).toEqual(['TikTok'])
+    expect(sinInformacion.redes).toEqual([])
+  })
+
+  it('un usuario que no cumple la regla no se convierte en enlace', () => {
+    // Arrange: por si llegara algo raro, aunque el backend ya no lo deja guardar.
+    const salon = salonCon({ instagram: 'javascript:alert(1)', facebook: 'evil.com/x' })
+
+    // Act y Assert
+    expect(salon.redes).toEqual([])
+  })
+})
+
+describe('Salon: direccion', () => {
+  it('busca la direccion en el mapa junto al nombre del salon', () => {
+    const salon = salonCon({ direccion: 'Col. Los Alamos & 3a calle' })
+
+    expect(salon.enlaceDelMapa()).toBe(
+      'https://www.google.com/maps/search/?api=1&query=' +
+        encodeURIComponent('Salon de Prueba, Col. Los Alamos & 3a calle'),
+    )
+  })
+
+  it('sin direccion no hay enlace al mapa', () => {
+    expect(salonCon({ direccion: '   ' }).enlaceDelMapa()).toBeNull()
+    expect(sinInformacion.enlaceDelMapa()).toBeNull()
   })
 })

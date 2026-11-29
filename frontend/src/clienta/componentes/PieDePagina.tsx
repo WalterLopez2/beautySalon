@@ -1,10 +1,11 @@
 // Pie con los datos que la duena escribio en el panel: el nombre y el eslogan,
-// el horario de hoy, el WhatsApp y los enlaces a cada seccion.
+// el horario de hoy, el contacto y los enlaces a cada seccion.
 
 import { formatearTelefono } from '../../compartido/utils/telefono.ts'
 import { formatearHora } from '../../compartido/utils/formato.ts'
 import { enlaceDeWhatsApp } from '../../compartido/utils/whatsapp.ts'
 import type { Salon } from '../features/salon/Salon.ts'
+import { RedesDelSalon } from './RedesDelSalon.tsx'
 import { ENLACES_DEL_MENU, SECCIONES } from './secciones.ts'
 
 interface Props {
@@ -22,14 +23,7 @@ export function PieDePagina({ salon }: Props) {
 
         {salon && <HorarioDeHoy salon={salon} />}
 
-        {salon?.telefono && (
-          <div className="pie__columna">
-            <h2 className="pie__titulo">Contacto</h2>
-            <a className="contacto" href={enlaceDeWhatsApp(salon.telefono)} target="_blank" rel="noreferrer">
-              WhatsApp {formatearTelefono(salon.telefono)}
-            </a>
-          </div>
-        )}
+        {salon && <ContactoDelPie salon={salon} />}
 
         <nav className="pie__columna" aria-label="Secciones">
           <h2 className="pie__titulo">La pagina</h2>
@@ -43,6 +37,32 @@ export function PieDePagina({ salon }: Props) {
         </nav>
       </div>
     </footer>
+  )
+}
+
+// WhatsApp, direccion y redes: lo que la duena haya llenado. Sin nada, no sale.
+function ContactoDelPie({ salon }: { salon: Salon }) {
+  const enlaceDelMapa = salon.enlaceDelMapa()
+  if (!salon.telefono && !enlaceDelMapa && salon.redes.length === 0) return null
+
+  return (
+    <div className="pie__columna">
+      <h2 className="pie__titulo">Contacto</h2>
+      {salon.telefono && (
+        <a className="contacto" href={enlaceDeWhatsApp(salon.telefono)} target="_blank" rel="noreferrer">
+          WhatsApp {formatearTelefono(salon.telefono)}
+        </a>
+      )}
+      {enlaceDelMapa && (
+        <address className="pie__direccion">
+          {salon.direccion}
+          <a className="pie__enlace" href={enlaceDelMapa} target="_blank" rel="noreferrer">
+            Ver en el mapa
+          </a>
+        </address>
+      )}
+      <RedesDelSalon redes={salon.redes} nombreDelSalon={salon.nombre} />
+    </div>
   )
 }
 

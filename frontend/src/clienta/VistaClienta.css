@@ -994,6 +994,37 @@
   color: var(--color-gold);
 }
 
+/* La direccion como la escribio la duena (respeta sus saltos de linea). */
+.pie__direccion {
+  display: grid;
+  justify-items: start;
+  font-style: normal;
+  white-space: pre-line;
+}
+
+/* Iconos de las redes: botones de 44px, comodos para el dedo. */
+.redes {
+  display: flex;
+  gap: 4px;
+  margin: 4px 0 0 -10px;
+  padding: 0;
+  list-style: none;
+}
+
+.redes__enlace {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--color-muted);
+}
+
+.redes__enlace:hover,
+.redes__enlace:focus-visible {
+  color: var(--color-gold);
+}
+
 /* ----- Boton flotante de WhatsApp ----- */
 
 .boton-whatsapp {

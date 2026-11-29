@@ -109,6 +109,10 @@ function leerInformacion(cuerpo: unknown): InformacionDelSalon {
     descripcion: () => leerTextoOpcional(datos.descripcion, 'descripcion', LARGO_MAXIMO.descripcionDelSalon),
     telefono: () => leerTextoOpcional(datos.telefono, 'telefono', LARGO_MAXIMO.telefono),
     esencia: () => leerTextoOpcional(datos.esencia, 'esencia', LARGO_MAXIMO.esencia),
+    direccion: () => leerTextoOpcional(datos.direccion, 'direccion', LARGO_MAXIMO.direccion),
+    instagram: () => leerTextoOpcional(datos.instagram, 'instagram', LARGO_MAXIMO.usuarioDeRed),
+    facebook: () => leerTextoOpcional(datos.facebook, 'facebook', LARGO_MAXIMO.usuarioDeRed),
+    tiktok: () => leerTextoOpcional(datos.tiktok, 'tiktok', LARGO_MAXIMO.usuarioDeRed),
   });
 }
 

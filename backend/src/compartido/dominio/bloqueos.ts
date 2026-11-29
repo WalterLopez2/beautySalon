@@ -6,7 +6,7 @@
 
 import { DatosInvalidos } from '../errores';
 import { franjasSeCruzan, horaAMinutos, type Franja } from './citas';
-import { diasEntre } from './fechas';
+import { diasEntre, sumarDias } from './fechas';
 
 export interface DatosBloqueo {
   desde: string; // YYYY-MM-DD
@@ -52,6 +52,22 @@ export function franjasBloqueadas(bloqueosDelDia: readonly DatosBloqueo[]): Fran
       inicioMin: bloqueo.inicioMin as number,
       duracionMin: (bloqueo.finMin as number) - (bloqueo.inicioMin as number),
     }));
+}
+
+// ----- Regla que usa la pagina publica (calendario de reservas) -----
+
+// Las fechas de [desde, hasta] que cierra algun bloqueo de dia completo, en
+// orden y sin repetir. Solo fechas: el motivo es privado de la duena.
+export function fechasCerradas(bloqueos: readonly DatosBloqueo[], desde: string, hasta: string): string[] {
+  const cerradas = new Set<string>();
+  for (const bloqueo of bloqueos.filter(esDeDiaCompleto)) {
+    const inicio = bloqueo.desde > desde ? bloqueo.desde : desde;
+    const fin = bloqueo.hasta < hasta ? bloqueo.hasta : hasta;
+    for (let fecha = inicio; fecha <= fin; fecha = sumarDias(fecha, 1)) {
+      cerradas.add(fecha);
+    }
+  }
+  return [...cerradas].sort();
 }
 
 // ----- Reglas que usa la duena al crear un bloqueo -----

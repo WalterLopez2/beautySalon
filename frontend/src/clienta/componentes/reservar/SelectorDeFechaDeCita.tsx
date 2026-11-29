@@ -13,6 +13,7 @@ import type { HorarioDeAtencion } from '../../features/salon/HorarioDeAtencion.t
 const MOTIVO_EN_PALABRAS: Record<NonNullable<DiaDelCalendario['noDisponible']>, string> = {
   pasado: 'ya paso',
   cerrado: 'el salon esta cerrado',
+  'dia-libre': 'el salon no atiende ese dia',
   'fuera-de-plazo': 'todavia no se puede reservar',
 }
 
@@ -65,7 +66,7 @@ export function SelectorDeFechaDeCita({ fecha, plazo, horario, alElegir }: Props
         ))}
       </div>
 
-      <p className="calendario__leyenda">Los dias apagados estan cerrados o fuera del plazo de reserva.</p>
+      <p className="calendario__leyenda">Los dias apagados estan cerrados, son dias libres del salon o estan fuera del plazo de reserva.</p>
       {esFechaValida(fecha) && <p className="calendario__elegido fecha-en-palabras">{formatearFecha(fecha)}</p>}
     </div>
   )

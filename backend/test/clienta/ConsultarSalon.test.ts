@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ConsultarSalon } from '../../src/clienta/ConsultarSalon';
+import type { Bloqueo } from '../../src/compartido/dominio/bloqueos';
 import type { ConfiguracionDelSalon, HorarioDeUnDia } from '../../src/compartido/dominio/horario';
 
 const configuracion: ConfiguracionDelSalon = {
@@ -11,15 +12,29 @@ const configuracion: ConfiguracionDelSalon = {
   citasPorConexionAlDia: 4,
 };
 const lunes: HorarioDeUnDia = { diaSemana: 1, aperturaMin: 540, cierreMin: 1080 };
-// 04:30 UTC del 23 = 22:30 del 22 en Honduras.
+// 04:30 UTC del 23 = 22:30 del 22 en Honduras. El plazo va del 22-11 al 02-12.
 const reloj = () => new Date('2026-11-23T04:30:00Z');
 
-function consultar(semanal: { configuracion: ConfiguracionDelSalon; dias: HorarioDeUnDia[] } | null) {
+// Doble de prueba del repositorio de bloqueos: stub (devuelve los bloqueos
+// fijos que le damos) y spy a la vez (vi.fn registra con que rango se llamo).
+function repositorioDeBloqueos(bloqueos: Bloqueo[] = []) {
+  return { entre: vi.fn(async (_desde: string, _hasta: string) => bloqueos) };
+}
+
+function consultar(
+  semanal: { configuracion: ConfiguracionDelSalon; dias: HorarioDeUnDia[] } | null,
+  bloqueos = repositorioDeBloqueos(),
+) {
   const caso = new ConsultarSalon(
-    { salon: { obtener: async () => null }, horario: { obtenerSemanal: async () => semanal } },
+    { salon: { obtener: async () => null }, horario: { obtenerSemanal: async () => semanal }, bloqueos },
     reloj,
   );
   return caso.ejecutar();
+}
+
+function bloqueo(desde: string, hasta: string, horas: [number, number] | null = null): Bloqueo {
+  const [inicioMin, finMin] = horas ?? [null, null];
+  return { id: 1, desde, hasta, inicioMin, finMin, motivo: 'Cita con el doctor' };
 }
 
 describe('ConsultarSalon', () => {
@@ -29,6 +44,7 @@ describe('ConsultarSalon', () => {
       ahora: '22:30',
       ultimaFecha: '2026-12-02',
       horasParaConfirmar: 8,
+      diasLibres: [],
     });
   });
 
@@ -48,5 +64,70 @@ describe('ConsultarSalon', () => {
       { diaSemana: 1, apertura: '09:00', cierre: '18:00' },
       { diaSemana: 6, apertura: '08:00', cierre: '13:00' },
     ]);
+  });
+
+  describe('dias libres', () => {
+    it('busca los bloqueos solo dentro del plazo de reserva', async () => {
+      // Arrange
+      const bloqueos = repositorioDeBloqueos();
+
+      // Act
+      await consultar({ configuracion, dias: [lunes] }, bloqueos);
+
+      // Assert: el spy dice con que rango se consulto.
+      expect(bloqueos.entre).toHaveBeenCalledWith('2026-11-22', '2026-12-02');
+    });
+
+    it('envia cada fecha cerrada por un bloqueo de dia completo, recortada al plazo', async () => {
+      // Arrange: unas vacaciones que empezaron antes de hoy, un feriado y un
+      // viaje que pasa del ultimo dia del plazo.
+      const bloqueos = repositorioDeBloqueos([
+        bloqueo('2026-11-20', '2026-11-23'),
+        bloqueo('2026-11-25', '2026-11-25'),
+        bloqueo('2026-12-01', '2026-12-05'),
+      ]);
+
+      // Act
+      const { reservas } = await consultar({ configuracion, dias: [lunes] }, bloqueos);
+
+      // Assert
+      expect(reservas?.diasLibres).toEqual(['2026-11-22', '2026-11-23', '2026-11-25', '2026-12-01', '2026-12-02']);
+    });
+
+    it('un bloqueo de algunas horas no cierra el dia completo', async () => {
+      // Arrange: el almuerzo, de 12:00 a 13:00.
+      const bloqueos = repositorioDeBloqueos([bloqueo('2026-11-24', '2026-11-24', [720, 780])]);
+
+      // Act
+      const { reservas } = await consultar({ configuracion, dias: [lunes] }, bloqueos);
+
+      // Assert
+      expect(reservas?.diasLibres).toEqual([]);
+    });
+
+    it('no repite una fecha cubierta por dos bloqueos', async () => {
+      // Arrange
+      const bloqueos = repositorioDeBloqueos([
+        bloqueo('2026-11-24', '2026-11-26'),
+        bloqueo('2026-11-26', '2026-11-27'),
+      ]);
+
+      // Act
+      const { reservas } = await consultar({ configuracion, dias: [lunes] }, bloqueos);
+
+      // Assert
+      expect(reservas?.diasLibres).toEqual(['2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27']);
+    });
+
+    it('nunca envia el motivo: es privado de la duena', async () => {
+      // Arrange
+      const bloqueos = repositorioDeBloqueos([bloqueo('2026-11-25', '2026-11-25')]);
+
+      // Act
+      const salon = await consultar({ configuracion, dias: [lunes] }, bloqueos);
+
+      // Assert
+      expect(JSON.stringify(salon)).not.toContain('Cita con el doctor');
+    });
   });
 });

@@ -1,6 +1,7 @@
 // Caso de uso: lo que la pagina publica necesita saber del salon al abrirse.
 // "Hoy" lo dice el servidor con la zona de la duena, no el reloj del celular.
 
+import { fechasCerradas, type Bloqueo } from '../compartido/dominio/bloqueos';
 import { minutosAHora } from '../compartido/dominio/citas';
 import { sumarDias } from '../compartido/dominio/fechas';
 import { momentoEn, type HorarioDeUnDia, type HorarioSemanal } from '../compartido/dominio/horario';
@@ -18,7 +19,14 @@ export interface SalonPublico {
   informacion: InformacionDelSalon | null;
   // null = no recibe reservas (sin configurar o sin ningun dia abierto).
   // `hoy` y `ahora` son la fecha y la hora del salon, no las del celular.
-  reservas: { hoy: string; ahora: string; ultimaFecha: string; horasParaConfirmar: number } | null;
+  // `diasLibres`: fechas del plazo que la duena cerro completas (sin motivo).
+  reservas: {
+    hoy: string;
+    ahora: string;
+    ultimaFecha: string;
+    horasParaConfirmar: number;
+    diasLibres: string[];
+  } | null;
   // Solo los dias que abre, de lunes a domingo. Vacio = sin horario.
   diasDeAtencion: DiaDeAtencionPublico[];
 }
@@ -26,6 +34,7 @@ export interface SalonPublico {
 export interface FuentesDelSalon {
   salon: { obtener(): Promise<InformacionDelSalon | null> };
   horario: { obtenerSemanal(): Promise<HorarioSemanal | null> };
+  bloqueos: { entre(desde: string, hasta: string): Promise<Bloqueo[]> };
 }
 
 export class ConsultarSalon {
@@ -44,13 +53,16 @@ export class ConsultarSalon {
 
     const { zonaHoraria, diasDeAnticipacion, horasParaConfirmar } = semanal.configuracion;
     const { fecha: hoy, minuto } = momentoEn(zonaHoraria, this.reloj());
+    const ultimaFecha = sumarDias(hoy, diasDeAnticipacion);
+    const bloqueos = await this.fuentes.bloqueos.entre(hoy, ultimaFecha);
     return {
       informacion,
       reservas: {
         hoy,
         ahora: minutosAHora(minuto),
-        ultimaFecha: sumarDias(hoy, diasDeAnticipacion),
+        ultimaFecha,
         horasParaConfirmar,
+        diasLibres: fechasCerradas(bloqueos, hoy, ultimaFecha),
       },
       diasDeAtencion: aDiasPublicos(semanal.dias),
     };

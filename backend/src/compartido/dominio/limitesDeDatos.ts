@@ -16,6 +16,8 @@ export const LARGO_MAXIMO = {
   eslogan: 120,
   descripcionDelSalon: 300,
   esencia: 1500,
+  direccion: 200,
+  usuarioDeRed: 60, // tope del texto que llega; el largo de cada red lo revisa el dominio
 } as const;
 
 export const ENTERO_MAXIMO = 2_147_483_647; // INTEGER de PostgreSQL

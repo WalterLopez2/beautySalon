@@ -8,9 +8,11 @@ interface Props {
   onCambiar: (fecha: string) => void
   // Cuantos dias salta cada flecha (1 = dia, 7 = semana).
   paso?: number
+  // Lo que se lee debajo; por defecto, la fecha elegida en palabras.
+  titulo?: string
 }
 
-export function SelectorDeFecha({ fecha, onCambiar, paso = 1 }: Props) {
+export function SelectorDeFecha({ fecha, onCambiar, paso = 1, titulo = formatearFecha(fecha) }: Props) {
   return (
     <div className="selector-fecha" role="group" aria-label="Elegir fecha">
       <button type="button" onClick={() => onCambiar(sumarDias(fecha, -paso))}>
@@ -29,7 +31,7 @@ export function SelectorDeFecha({ fecha, onCambiar, paso = 1 }: Props) {
         value={fecha}
         onChange={(evento) => evento.target.value && onCambiar(evento.target.value)}
       />
-      <p className="selector-fecha__texto">{formatearFecha(fecha)}</p>
+      <p className="selector-fecha__texto">{titulo}</p>
     </div>
   )
 }

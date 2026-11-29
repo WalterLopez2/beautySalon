@@ -1,9 +1,11 @@
-// Resumen de ingresos de la semana: total, por dia y servicios mas vendidos.
+// Ingresos de la semana: las cifras de un vistazo, cuanto dejo cada dia y
+// que servicios vendieron mas. Las cuentas las hace ResumenDeIngresos.
 
-import { formatearFecha, formatearLempiras } from '../../../compartido/utils/formato.ts'
+import { formatearDiaCorto, formatearFecha, formatearLempiras } from '../../../compartido/utils/formato.ts'
 import { useResumenDeIngresos } from '../../hooks/useResumenDeIngresos.ts'
 import { EstadoDeConsulta } from '../EstadoDeConsulta.tsx'
 import { SelectorDeFecha } from '../SelectorDeFecha.tsx'
+import { FilaConBarra } from './FilaConBarra.tsx'
 
 interface Props {
   fecha: string
@@ -12,56 +14,74 @@ interface Props {
 
 export function SeccionIngresos({ fecha, onCambiarFecha }: Props) {
   const { resumen, cargando, error, recargar } = useResumenDeIngresos(fecha)
+  const servicios = resumen.serviciosMasVendidos()
 
   return (
     <section aria-labelledby="titulo-ingresos">
       <h2 id="titulo-ingresos">Ingresos</h2>
-      <SelectorDeFecha fecha={fecha} onCambiar={onCambiarFecha} paso={7} />
-      <p>
-        Semana del {formatearFecha(resumen.desde())} al {formatearFecha(resumen.hasta())}
-      </p>
+      <SelectorDeFecha
+        fecha={fecha}
+        onCambiar={onCambiarFecha}
+        paso={7}
+        titulo={`Semana del ${formatearFecha(resumen.desde())} al ${formatearFecha(resumen.hasta())}`}
+      />
 
       <EstadoDeConsulta cargando={cargando} error={error} onReintentar={recargar}>
-        <dl>
-          <dt>Total de la semana</dt>
-          <dd>{formatearLempiras(resumen.totalDeLaSemana())}</dd>
-          <dt>Promedio por cita</dt>
-          <dd>{formatearLempiras(resumen.promedioPorCita())}</dd>
+        <dl className="cifras">
+          <div className="cifras__dato">
+            <dt>Total de la semana</dt>
+            <dd>{formatearLempiras(resumen.totalDeLaSemana())}</dd>
+          </div>
+          <div className="cifras__dato">
+            <dt>Citas atendidas</dt>
+            <dd>{resumen.citasAtendidas()}</dd>
+          </div>
+          <div className="cifras__dato">
+            <dt>Promedio por cita</dt>
+            <dd>{formatearLempiras(resumen.promedioPorCita())}</dd>
+          </div>
         </dl>
 
-        <table>
-          <caption>Por dia</caption>
-          <thead>
-            <tr>
-              <th scope="col">Dia</th>
-              <th scope="col">Citas atendidas</th>
-              <th scope="col">Total</th>
-            </tr>
-          </thead>
-          <tbody>
-            {resumen.porDia().map((dia) => (
-              <tr key={dia.fecha}>
-                <th scope="row">{formatearFecha(dia.fecha)}</th>
-                <td>{dia.citasAtendidas}</td>
-                <td>{formatearLempiras(dia.total)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="ingresos">
+          <section className="grafico-panel" aria-labelledby="titulo-por-dia">
+            <h3 id="titulo-por-dia">Por dia</h3>
+            <ol className="barras">
+              {resumen.porDia().map((dia) => (
+                <FilaConBarra
+                  key={dia.fecha}
+                  etiqueta={formatearDiaCorto(dia.fecha)}
+                  proporcion={dia.proporcion}
+                  valor={formatearLempiras(dia.total)}
+                  detalle={cantidadDeCitas(dia.citasAtendidas)}
+                />
+              ))}
+            </ol>
+          </section>
 
-        <h3>Servicios mas vendidos</h3>
-        {resumen.serviciosMasVendidos().length === 0 ? (
-          <p>Sin ventas esta semana.</p>
-        ) : (
-          <ol>
-            {resumen.serviciosMasVendidos().map((s) => (
-              <li key={s.servicioNombre}>
-                {s.servicioNombre} - {s.veces} - {formatearLempiras(s.total)}
-              </li>
-            ))}
-          </ol>
-        )}
+          <section className="grafico-panel" aria-labelledby="titulo-servicios-vendidos">
+            <h3 id="titulo-servicios-vendidos">Servicios mas vendidos</h3>
+            {servicios.length === 0 ? (
+              <p className="seccion-vacia">Sin ventas esta semana.</p>
+            ) : (
+              <ol className="barras barras--servicios">
+                {servicios.map((servicio) => (
+                  <FilaConBarra
+                    key={servicio.servicioNombre}
+                    etiqueta={servicio.servicioNombre}
+                    proporcion={servicio.proporcion}
+                    valor={formatearLempiras(servicio.total)}
+                    detalle={cantidadDeCitas(servicio.veces)}
+                  />
+                ))}
+              </ol>
+            )}
+          </section>
+        </div>
       </EstadoDeConsulta>
     </section>
   )
+}
+
+function cantidadDeCitas(cantidad: number): string {
+  return cantidad === 1 ? '1 cita' : `${cantidad} citas`
 }

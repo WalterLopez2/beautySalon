@@ -12,9 +12,9 @@ import {
   sumarMeses,
 } from '../../../compartido/utils/fecha.ts'
 import type { HorarioDeAtencion } from '../salon/HorarioDeAtencion.ts'
-import type { PlazoDeReserva } from './PlazoDeReserva.ts'
+import type { MotivoFueraDelPlazo, PlazoDeReserva } from './PlazoDeReserva.ts'
 
-export type MotivoNoDisponible = 'pasado' | 'cerrado' | 'dia-libre' | 'fuera-de-plazo'
+export type MotivoNoDisponible = MotivoFueraDelPlazo | 'cerrado'
 
 export interface DiaDelCalendario {
   fecha: string // YYYY-MM-DD
@@ -72,11 +72,9 @@ export class CalendarioDelMes {
     }
   }
 
+  // Primero las reglas del plazo (las decide PlazoDeReserva) y despues el
+  // horario de la semana.
   private motivoNoDisponible(fecha: string): MotivoNoDisponible | null {
-    if (fecha < this.plazo.primeraFecha) return 'pasado'
-    if (fecha > this.plazo.ultimaFecha) return 'fuera-de-plazo'
-    if (!this.horario.abreEl(fecha)) return 'cerrado'
-    if (this.plazo.esDiaLibre(fecha)) return 'dia-libre'
-    return null
+    return this.plazo.motivoNoPermitido(fecha) ?? (this.horario.abreEl(fecha) ? null : 'cerrado')
   }
 }

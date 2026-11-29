@@ -67,6 +67,7 @@ export interface SalonDTO {
   informacion: InformacionDelSalonDTO | null // null = la duena todavia no la llena
   reservas: PlazoDeReservaDTO | null // null = no recibe reservas
   diasDeAtencion: DiaDeAtencionDTO[] // solo los que abre; vacio = sin horario
+  preguntas: PreguntaFrecuenteDTO[] // en el orden de la duena; vacio = la seccion no se muestra
 }
 
 export interface CitaDTO {

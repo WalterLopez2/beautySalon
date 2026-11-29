@@ -9,6 +9,7 @@ import { PieDePagina } from './componentes/PieDePagina.tsx'
 import { Portada } from './componentes/Portada.tsx'
 import { SeccionEsencia } from './componentes/SeccionEsencia.tsx'
 import { SeccionMisCitas } from './componentes/misCitas/SeccionMisCitas.tsx'
+import { SeccionPreguntasFrecuentes } from './componentes/SeccionPreguntasFrecuentes.tsx'
 import { SeccionReservar } from './componentes/reservar/SeccionReservar.tsx'
 import { SeccionServicios } from './componentes/servicios/SeccionServicios.tsx'
 import { useCatalogoServicios } from './hooks/useCatalogoServicios.ts'
@@ -38,6 +39,7 @@ export default function VistaClienta() {
         <SeccionEsencia salon={salon} />
         <SeccionReservar catalogoEnPantalla={catalogoEnPantalla} salonEnPantalla={salonEnPantalla} />
         <SeccionMisCitas />
+        <SeccionPreguntasFrecuentes salon={salon} />
       </main>
       <PieDePagina salon={salon} />
       <BotonDeWhatsApp telefono={salon?.telefono ?? null} />

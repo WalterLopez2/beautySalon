@@ -6,6 +6,7 @@ export const SECCIONES = {
   esencia: 'esencia',
   reservar: 'reservar',
   misCitas: 'mis-citas',
+  preguntas: 'preguntas',
 } as const
 
 export const ENLACES_DEL_MENU: ReadonlyArray<{ id: string; texto: string }> = [

@@ -20,6 +20,7 @@ Una aplicación web con dos vistas:
 **Para la clienta**
 - Catálogo de servicios con precios y duración
 - Agenda en línea que solo ofrece horas realmente libres, con la anticipación que define la dueña
+- Calendario del mes que apaga los días cerrados, los días libres de la dueña y los que están fuera del plazo
 - Avisos de carga, error (con reintento) y salón cerrado, y página adaptada a celular
 - "Mis citas" con teléfono + código de consulta (cada cita tiene su propio código)
 
@@ -40,9 +41,11 @@ Una aplicación web con dos vistas:
 | Parte | Estado |
 |---|---|
 | Backend (API, reglas, seguridad, base de datos) | ✅ Completo y probado |
-| Frontend: lógica de las dos vistas (dominio, casos de uso, hooks) | ✅ Listo |
-| Frontend: login de la dueña | ✅ Funciona, sin diseño todavía |
-| Frontend: pantallas del panel y de la vista pública | 🚧 En construcción |
+| Frontend: lógica de las dos vistas (dominio, casos de uso, hooks) | ✅ Listo y probado |
+| Página de la clienta (portada, carta, calendario, horario, modo oscuro) | ✅ Lista |
+| Panel: login, agenda, clientas, servicios, horario y días libres | ✅ Listo |
+| Panel: ingresos y Mi salón | 🚧 Funcionan, falta el diseño |
+| Pruebas automáticas (unitarias, integración, componentes y E2E) | ✅ En el CI |
 
 ## Seguridad
 
@@ -61,7 +64,7 @@ Una aplicación web con dos vistas:
 - **Frontend:** React + TypeScript (Vite)
 - **Backend:** Node.js + Express + TypeScript
 - **Base de datos:** PostgreSQL 18
-- **Pruebas:** Vitest
+- **Pruebas:** Vitest, Testing Library + jsdom (componentes) y Playwright (E2E)
 - **Gestor de paquetes:** pnpm (workspace con `frontend/` y `backend/`)
 - **CI:** GitHub Actions
 
@@ -72,10 +75,12 @@ Cada parte está separada en lo que es de la clienta, lo que es de la dueña y l
 ```
 beautySalon/
 ├── frontend/              # Aplicación React
-│   └── src/
-│       ├── clienta/       # Vista pública
-│       ├── duena/         # Panel de la dueña (/panel)
-│       └── compartido/    # Dominio, HTTP, tipos y utilidades comunes
+│   ├── src/
+│   │   ├── clienta/       # Vista pública
+│   │   ├── duena/         # Panel de la dueña (/panel)
+│   │   └── compartido/    # Dominio, HTTP, tipos y utilidades comunes
+│   ├── test/              # Pruebas unitarias y de componentes (misma estructura que src)
+│   └── e2e/               # Pruebas de punta a punta con Playwright
 ├── backend/               # API en Node.js
 │   ├── administracion/    # SQL que corre quien administra PostgreSQL, una vez
 │   ├── migraciones/       # Cambios de la base, numerados
@@ -87,6 +92,16 @@ beautySalon/
 │   └── test/              # Pruebas automáticas
 └── .github/workflows/ci.yml
 ```
+
+## Diseño del código (SOLID)
+
+| Principio | Dónde se ve |
+|---|---|
+| **S**: responsabilidad única | `CalendarioDelMes` decide qué días se pueden elegir y `SelectorDeFechaDeCita` solo los dibuja. `BorradorDeServicio` valida el formulario y `GuardarServicio` lo guarda. |
+| **O**: abierto/cerrado | Los cambios de estado de una cita salen de la tabla `TRANSICIONES_PERMITIDAS` (`Cita.ts`): un estado nuevo es una fila más, sin tocar los `if` de los botones. |
+| **L**: sustitución de Liskov | Cada repositorio tiene una interfaz (`RepositorioAgenda`) y una implementación HTTP o SQL. En las pruebas, un doble ocupa su lugar y el caso de uso funciona igual. Se prefiere composición a herencia: `CitaDelPanel` contiene una `Cita`. |
+| **I**: segregación de interfaces | Cada caso de uso pide solo lo que usa. `ConsultarSalon` recibe `bloqueos.entre()`, no el repositorio completo. |
+| **D**: inversión de dependencias | Los hooks y casos de uso reciben sus repositorios (y hasta el reloj) por parámetro; `contenedor.ts` es el único lugar que decide las implementaciones reales. |
 
 ## Cómo correrlo
 
@@ -162,10 +177,53 @@ En desarrollo, Vite reenvía `/api` al backend, así que el frontend no necesita
 ## Pruebas
 
 ```bash
-pnpm test
+pnpm test                          # backend y frontend (Vitest)
+pnpm --filter frontend test:e2e    # E2E en Chromium (la primera vez: pnpm --filter frontend exec playwright install chromium)
 ```
 
-Las pruebas viven en `backend/test/` y usan dobles en lugar de PostgreSQL, así que no necesitan una base de datos. En cada push, GitHub Actions corre las pruebas del backend y revisa los tipos, el lint y el build del frontend.
+Ninguna prueba necesita PostgreSQL ni el backend encendido: usan dobles de prueba.
+
+### La pirámide del proyecto
+
+```
+                 ▲   2 E2E (Playwright, en escritorio y celular)
+                ▲▲▲   8 de componentes (Testing Library + jsdom)
+             ▲▲▲▲▲▲▲   139 de integración de la API (rutas HTTP reales)
+      ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲   269 unitarias (205 del backend + 64 del frontend)
+```
+
+| Tipo | Dónde | Qué prueba |
+|---|---|---|
+| Unitarias | `backend/test/`, `frontend/test/` | Reglas del negocio: horarios, cruces de citas, estados, plazo, calendario, ingresos, validaciones |
+| Integración | `backend/test/app.test.ts` | Cada ruta de la API con sus permisos, errores y encabezados de seguridad |
+| Componentes | `frontend/test/**/*.test.tsx` | Qué pantalla ve la dueña según su sesión; qué días puede tocar la clienta en el calendario |
+| E2E | `frontend/e2e/` | Una clienta reserva de principio a fin y recibe su código |
+
+Cada prueba sigue **Arrange / Act / Assert** (preparar, ejecutar, comprobar).
+
+### Dobles de prueba
+
+| Doble | Ejemplo |
+|---|---|
+| **Stub** (devuelve datos fijos) | `fetch` en `VistaDuena.test.tsx`; el reloj fijo en `ConsultarSalon.test.ts` |
+| **Spy** (registra cómo lo llamaron) | `alElegir = vi.fn()` en `SelectorDeFechaDeCita.test.tsx` |
+| **Stub + spy** | El repositorio de bloqueos en `ConsultarSalon.test.ts`: devuelve bloqueos y comprueba que se consultó solo el plazo |
+| **Fake** (implementación simple que funciona) | Repositorios en memoria en `app.test.ts`; la API falsa con `page.route` en la prueba E2E |
+
+Los datos de prueba del frontend se arman con un **Test Data Builder** (`test/compartido/datosDePrueba.ts`): cada prueba cambia solo el dato que le importa.
+
+### TDD
+
+Los días libres en el calendario se hicieron con **Red → Green → Refactor** ([PR #2](https://github.com/WalterLopez2/beautySalon/pull/2)): primero las pruebas fallando, después el código mínimo y al final la limpieza, con un commit por paso.
+
+### Por qué importa: el caso Knight Capital
+
+En 2012, Knight Capital perdió 440 millones de dólares en 45 minutos: un servidor quedó con código viejo sin usar que se reactivó con una bandera reutilizada, y no había pruebas ni un proceso que lo detectara. En este proyecto:
+
+- **No se deja código muerto:** se borra lo que nadie usa (YAGNI), así no hay nada viejo que pueda reactivarse.
+- **Una regla vive en un solo lugar:** por ejemplo, el plazo de reserva solo está en `PlazoDeReserva`; si existieran dos copias, una podría quedar desactualizada.
+- **El CI bloquea lo que falla:** en cada push y pull request corren la revisión de secretos, las pruebas del backend y del frontend, el lint, el build y la prueba E2E. Nada roto llega a `main`.
+- **Las pruebas se comprobaron rompiendo el código a propósito:** si un cambio no hace fallar ninguna prueba, falta una prueba.
 
 ## Antes de publicar
 

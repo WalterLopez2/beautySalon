@@ -36,6 +36,7 @@ describe('ResumenDeIngresos', () => {
 
     // Act y Assert
     expect(resumen.totalDeLaSemana()).toBe(500)
+    expect(resumen.citasAtendidas()).toBe(2)
     expect(resumen.promedioPorCita()).toBe(250)
   })
 
@@ -51,8 +52,27 @@ describe('ResumenDeIngresos', () => {
 
     // Assert
     expect(porDia).toHaveLength(7)
-    expect(porDia[0]).toEqual({ fecha: '2026-11-23', total: 0, citasAtendidas: 0 })
-    expect(porDia[1]).toEqual({ fecha: '2026-11-24', total: 500, citasAtendidas: 2 })
+    expect(porDia[0]).toEqual({ fecha: '2026-11-23', total: 0, citasAtendidas: 0, proporcion: 0 })
+    expect(porDia[1]).toEqual({ fecha: '2026-11-24', total: 500, citasAtendidas: 2, proporcion: 1 })
+  })
+
+  it('cada dia trae el largo de su barra frente al mejor dia de la semana', () => {
+    // Arrange: el martes es el mejor dia (L 400); el lunes vendio la mitad.
+    const resumen = resumenCon(
+      { id: 1, fecha: '2026-11-23', estado: 'atendida', precio: 200 },
+      { id: 2, fecha: '2026-11-24', estado: 'atendida', precio: 400 },
+      { id: 3, fecha: '2026-11-25', estado: 'atendida', precio: 100 },
+    )
+
+    // Act
+    const proporciones = resumen.porDia().map((dia) => dia.proporcion)
+
+    // Assert
+    expect(proporciones).toEqual([0.5, 1, 0.25, 0, 0, 0, 0])
+  })
+
+  it('una semana sin ventas deja todas las barras en cero', () => {
+    expect(resumenCon().porDia().every((dia) => dia.proporcion === 0)).toBe(true)
   })
 
   it('una semana sin ventas tiene promedio cero, sin dividir entre cero', () => {
@@ -69,8 +89,8 @@ describe('ResumenDeIngresos', () => {
 
     // Act y Assert
     expect(resumen.serviciosMasVendidos()).toEqual([
-      { servicioNombre: 'Manicure', veces: 1, total: 600 },
-      { servicioNombre: 'Corte', veces: 2, total: 500 },
+      { servicioNombre: 'Manicure', veces: 1, total: 600, proporcion: 1 },
+      { servicioNombre: 'Corte', veces: 2, total: 500, proporcion: 500 / 600 },
     ])
   })
 })

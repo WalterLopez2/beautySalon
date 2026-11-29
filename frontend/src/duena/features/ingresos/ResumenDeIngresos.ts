@@ -4,16 +4,21 @@
 import type { Cita } from '../../../compartido/dominio/Cita.ts'
 import { diasDeLaSemana } from '../../../compartido/utils/fecha.ts'
 
-export interface IngresoDelDia {
-  fecha: string
+// `proporcion` va de 0 a 1 frente al mayor total de la lista: es el largo de
+// su barra en el grafico. Asi la vista solo dibuja y no hace cuentas.
+interface ConProporcion {
   total: number
+  proporcion: number
+}
+
+export interface IngresoDelDia extends ConProporcion {
+  fecha: string
   citasAtendidas: number
 }
 
-export interface ServicioVendido {
+export interface ServicioVendido extends ConProporcion {
   servicioNombre: string
   veces: number
-  total: number
 }
 
 export class ResumenDeIngresos {
@@ -39,12 +44,18 @@ export class ResumenDeIngresos {
     return sumar(this.atendidas)
   }
 
+  citasAtendidas(): number {
+    return this.atendidas.length
+  }
+
   // Siempre siete filas, aunque un dia no haya tenido ventas (para graficar).
   porDia(): IngresoDelDia[] {
-    return this.dias.map((fecha) => {
-      const delDia = this.atendidasEl(fecha)
-      return { fecha, total: sumar(delDia), citasAtendidas: delDia.length }
-    })
+    return conProporcion(
+      this.dias.map((fecha) => {
+        const delDia = this.atendidasEl(fecha)
+        return { fecha, total: sumar(delDia), citasAtendidas: delDia.length }
+      }),
+    )
   }
 
   promedioPorCita(): number {
@@ -52,7 +63,7 @@ export class ResumenDeIngresos {
   }
 
   serviciosMasVendidos(): ServicioVendido[] {
-    const porServicio = new Map<string, ServicioVendido>()
+    const porServicio = new Map<string, { servicioNombre: string; veces: number; total: number }>()
     for (const cita of this.atendidas) {
       const actual = porServicio.get(cita.servicioNombre)
       porServicio.set(cita.servicioNombre, {
@@ -61,12 +72,18 @@ export class ResumenDeIngresos {
         total: (actual?.total ?? 0) + cita.precio,
       })
     }
-    return [...porServicio.values()].sort((a, b) => b.total - a.total)
+    return conProporcion([...porServicio.values()].sort((a, b) => b.total - a.total))
   }
 
   private atendidasEl(fecha: string): Cita[] {
     return this.atendidas.filter((cita) => cita.fecha === fecha)
   }
+}
+
+// Sin ventas, todas las barras quedan en cero (y no se divide entre cero).
+function conProporcion<T extends { total: number }>(filas: T[]): (T & { proporcion: number })[] {
+  const mayor = Math.max(0, ...filas.map((fila) => fila.total))
+  return filas.map((fila) => ({ ...fila, proporcion: mayor === 0 ? 0 : fila.total / mayor }))
 }
 
 function sumar(citas: readonly Cita[]): number {

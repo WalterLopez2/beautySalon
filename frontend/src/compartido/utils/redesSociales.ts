@@ -29,6 +29,18 @@ export function esUsuarioValido(red: RedSocial, usuario: string): boolean {
   return CARACTERES_DE_USUARIO.test(usuario) && usuario.length <= LARGO_DE_USUARIO[red]
 }
 
+// El dominio de cada red esta fijo aqui: lo guardado es solo el usuario, asi
+// que el enlace nunca puede llevar a otro sitio.
+const PERFIL_EN_LA_RED: Record<RedSocial, string> = {
+  instagram: 'https://www.instagram.com/',
+  facebook: 'https://www.facebook.com/',
+  tiktok: 'https://www.tiktok.com/@',
+}
+
+export function enlaceDeRed(red: RedSocial, usuario: string): string {
+  return PERFIL_EN_LA_RED[red] + encodeURIComponent(usuario)
+}
+
 export function usuarioInvalido(red: RedSocial): string {
   return (
     `El usuario de ${NOMBRE_DE_LA_RED[red]} solo puede tener letras, numeros, punto y guion bajo ` +

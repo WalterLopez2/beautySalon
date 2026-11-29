@@ -2,8 +2,24 @@
 // Todo lo escribe la duena en el panel.
 
 import type { InformacionDelSalonDTO, SalonDTO } from '../../../compartido/tipos/api.ts'
+import {
+  NOMBRE_DE_LA_RED,
+  REDES_SOCIALES,
+  enlaceDeRed,
+  esUsuarioValido,
+  type RedSocial,
+} from '../../../compartido/utils/redesSociales.ts'
 import { PlazoDeReserva } from '../agendamiento/PlazoDeReserva.ts'
 import { HorarioDeAtencion, type EstadoDelSalon } from './HorarioDeAtencion.ts'
+
+export interface RedDelSalon {
+  red: RedSocial
+  nombre: string // "Instagram"
+  usuario: string
+  enlace: string
+}
+
+const BUSCAR_EN_EL_MAPA = 'https://www.google.com/maps/search/?api=1&query='
 
 export class Salon {
   readonly nombre: string
@@ -12,6 +28,8 @@ export class Salon {
   readonly descripcion: string
   readonly telefono: string | null
   readonly esencia: string // "Nuestra esencia"; vacia = la seccion no se muestra
+  readonly direccion: string
+  readonly redes: readonly RedDelSalon[] // solo las que la duena lleno
   // null = no recibe reservas en linea.
   readonly plazo: PlazoDeReserva | null
   readonly horario: HorarioDeAtencion
@@ -30,6 +48,8 @@ export class Salon {
     this.descripcion = informacion?.descripcion ?? ''
     this.telefono = informacion?.telefono ?? null
     this.esencia = informacion?.esencia?.trim() ?? ''
+    this.direccion = informacion?.direccion?.trim() ?? ''
+    this.redes = redesDe(informacion)
     this.plazo = plazo
     this.horario = horario
     this.ahora = ahora
@@ -62,7 +82,24 @@ export class Salon {
       .filter(Boolean)
   }
 
+  // Busca la direccion en Google Maps, junto al nombre para que la encuentre mejor.
+  enlaceDelMapa(): string | null {
+    if (!this.direccion) return null
+    const busqueda = [this.nombre, this.direccion].filter(Boolean).join(', ')
+    return BUSCAR_EN_EL_MAPA + encodeURIComponent(busqueda)
+  }
+
   tituloDeLaPagina(): string {
     return [this.nombre, this.eslogan].filter(Boolean).join(' · ')
   }
+}
+
+// Las redes que la duena lleno, en el orden de siempre. Un usuario que no
+// cumple la regla no se muestra (el backend ya no lo deja guardar).
+function redesDe(informacion: InformacionDelSalonDTO | null): RedDelSalon[] {
+  return REDES_SOCIALES.flatMap((red) => {
+    const usuario = informacion?.[red]
+    if (!usuario || !esUsuarioValido(red, usuario)) return []
+    return [{ red, nombre: NOMBRE_DE_LA_RED[red], usuario, enlace: enlaceDeRed(red, usuario) }]
+  })
 }

@@ -10,7 +10,13 @@ const informacion: InformacionDelSalon = {
   descripcion: null,
   telefono: null,
   esencia: 'Empezamos en la sala de la casa y hoy atendemos a todo Chamelecon.',
+  direccion: 'Colonia Los Alamos, frente a la pulperia',
+  instagram: 'salon.delmy',
+  facebook: 'SalonDelmy',
+  tiktok: 'salon_delmy',
 };
+
+const COLUMNAS_NUEVAS = ['esencia', 'direccion', 'instagram', 'facebook', 'tiktok'] as const;
 
 // Doble de prueba: la base de datos es un stub que devuelve la fila guardada
 // y un spy (vi.fn) que registra el SQL y los parametros que recibio.
@@ -20,7 +26,7 @@ function crearBaseDeDatos() {
 }
 
 describe('RepositorioSalon', () => {
-  it('lee la esencia junto con el resto de la informacion', async () => {
+  it.each(COLUMNAS_NUEVAS)('lee %s junto con el resto de la informacion', async (columna) => {
     // Arrange
     const { baseDeDatos, query } = crearBaseDeDatos();
 
@@ -28,10 +34,10 @@ describe('RepositorioSalon', () => {
     await new RepositorioSalon(baseDeDatos).obtener();
 
     // Assert
-    expect(query.mock.calls[0][0]).toContain('esencia');
+    expect(query.mock.calls[0][0]).toContain(columna);
   });
 
-  it('guarda la esencia como un parametro, nunca pegada al SQL', async () => {
+  it.each(COLUMNAS_NUEVAS)('guarda %s como un parametro, nunca pegado al SQL', async (columna) => {
     // Arrange
     const { baseDeDatos, query } = crearBaseDeDatos();
 
@@ -40,8 +46,8 @@ describe('RepositorioSalon', () => {
 
     // Assert
     const [sql, parametros] = query.mock.calls[0];
-    expect(sql).toContain('esencia = EXCLUDED.esencia');
-    expect(sql).not.toContain(informacion.esencia);
-    expect(parametros).toContain(informacion.esencia);
+    expect(sql).toContain(`${columna} = EXCLUDED.${columna}`);
+    expect(sql).not.toContain(informacion[columna]);
+    expect(parametros).toContain(informacion[columna]);
   });
 });

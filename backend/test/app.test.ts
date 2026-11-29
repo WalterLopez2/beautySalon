@@ -82,6 +82,10 @@ const informacionDelSalon = {
   descripcion: null,
   telefono: '99991111',
   esencia: null,
+  direccion: null,
+  instagram: null,
+  facebook: null,
+  tiktok: null,
 };
 
 const app = crearApp({
@@ -646,6 +650,10 @@ describe('Informacion del salon', () => {
       descripcion: '',
       telefono: '+504 8888-0000',
       esencia: '  Empezamos en la sala de la casa.  ',
+      direccion: '  Colonia Los Alamos, frente a la pulperia  ',
+      instagram: ' @salon.delmy ',
+      facebook: '',
+      tiktok: 'salon_delmy',
     };
 
     const respuesta = await pedir('/panel/salon', conJson('PUT', nueva, tokenNuevo()));
@@ -657,6 +665,10 @@ describe('Informacion del salon', () => {
       descripcion: null,
       telefono: '88880000',
       esencia: 'Empezamos en la sala de la casa.',
+      direccion: 'Colonia Los Alamos, frente a la pulperia',
+      instagram: 'salon.delmy',
+      facebook: null,
+      tiktok: 'salon_delmy',
     });
   });
 
@@ -671,6 +683,10 @@ describe('Informacion del salon', () => {
     { nombre: 'a'.repeat(81) },
     { nombre: 'Salon', telefono: '123' },
     { nombre: 'Salon', esencia: 'a'.repeat(1501) },
+    { nombre: 'Salon', direccion: 'a'.repeat(201) },
+    { nombre: 'Salon', instagram: 'https://sitio-falso.com' },
+    { nombre: 'Salon', facebook: 'javascript:alert(1)' },
+    { nombre: 'Salon', tiktok: 'a'.repeat(25) },
   ])(
     'rechaza %o',
     async (datos) => {

@@ -37,6 +37,7 @@ export interface InformacionDelSalonDTO {
   eslogan: string | null
   descripcion: string | null
   telefono: string | null // WhatsApp
+  esencia: string | null // "Nuestra esencia"; null = la seccion no se muestra
 }
 
 export interface PlazoDeReservaDTO {

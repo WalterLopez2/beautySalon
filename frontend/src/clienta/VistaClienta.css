@@ -359,6 +359,48 @@
   font-size: 15px;
 }
 
+/* ----- Nuestra esencia: el texto de la duena, centrado y con su firma ----- */
+
+.esencia {
+  border-top: 1px solid var(--color-line);
+  text-align: center;
+}
+
+.esencia__contenido {
+  display: grid;
+  justify-items: center;
+}
+
+/* Una linea dorada corta entre el titulo y el texto. */
+.esencia .seccion__titulo::after {
+  content: '';
+  display: block;
+  width: 56px;
+  height: 2px;
+  margin: 18px auto 0;
+  background: var(--color-gold);
+}
+
+.esencia__texto {
+  display: grid;
+  gap: 16px;
+  max-width: 62ch;
+  margin-top: 18px;
+  color: var(--color-muted);
+  font: 400 clamp(19px, 2.4vw, 22px) / 1.6 var(--fuente-titulos);
+}
+
+.esencia__texto p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.esencia__firma {
+  margin: 26px 0 0;
+  color: var(--color-gold);
+  font: 400 clamp(28px, 4vw, 36px) / 1.2 var(--fuente-firma);
+}
+
 /* ----- Reservar ----- */
 
 .seccion--suave {

@@ -10,6 +10,7 @@ const completo = BorradorDeSalon.desdeDTO({
   eslogan: ' Tu belleza, nuestro arte ',
   descripcion: '  Unas, pestanas y maquillaje.  ',
   telefono: ' 9988-7766 ',
+  esencia: '  Empezamos en la sala de la casa.  ',
 })
 
 describe('BorradorDeSalon', () => {
@@ -40,7 +41,12 @@ describe('BorradorDeSalon', () => {
         eslogan: null,
         descripcion: null,
         telefono: null,
+        esencia: null,
       })
+    })
+
+    it('envia la esencia sin espacios de mas', () => {
+      expect(completo.aDTO().esencia).toBe('Empezamos en la sala de la casa.')
     })
   })
 

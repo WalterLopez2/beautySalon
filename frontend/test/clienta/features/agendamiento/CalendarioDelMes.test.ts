@@ -11,9 +11,11 @@ import { PlazoDeReserva } from '../../../../src/clienta/features/agendamiento/Pl
 import { HorarioDeAtencion } from '../../../../src/clienta/features/salon/HorarioDeAtencion.ts'
 
 // Hoy es jueves 26 de noviembre de 2026 y se puede agendar hasta el 31 de
-// diciembre. El salon abre de lunes a sabado; el domingo esta cerrado.
+// diciembre. El salon abre de lunes a sabado; el domingo esta cerrado. La
+// duena tomo libre el 24 de diciembre (jueves, un dia que normalmente abre).
 const HOY = '2026-11-26'
-const plazo = new PlazoDeReserva(HOY, '2026-12-31', 24)
+const DIA_LIBRE = '2026-12-24'
+const plazo = new PlazoDeReserva(HOY, '2026-12-31', 24, [DIA_LIBRE])
 const horario = HorarioDeAtencion.desdeDTO(
   [1, 2, 3, 4, 5, 6].map((diaSemana) => ({ diaSemana, apertura: '09:00', cierre: '18:00' })),
 )
@@ -72,6 +74,15 @@ describe('CalendarioDelMes', () => {
     it('los dias que el salon no abre no se pueden elegir', () => {
       // 29 de noviembre de 2026 es domingo.
       expect(buscarDia(calendarioDe(HOY), '2026-11-29').noDisponible).toBe('cerrado')
+    })
+
+    it('los dias libres de la duena no se pueden elegir aunque el salon abra ese dia', () => {
+      // Arrange
+      const diciembre = calendarioDe(DIA_LIBRE)
+
+      // Act y Assert: el 24 esta libre; el 23, con el mismo horario, no.
+      expect(buscarDia(diciembre, DIA_LIBRE).noDisponible).toBe('dia-libre')
+      expect(buscarDia(diciembre, '2026-12-23').noDisponible).toBeNull()
     })
 
     it('los dias despues del plazo de la duena no se pueden elegir', () => {

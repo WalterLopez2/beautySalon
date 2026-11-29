@@ -18,6 +18,11 @@ const FECHA_LARGA = new Intl.DateTimeFormat(LOCALE, {
   month: 'long',
 })
 
+const DIA_CORTO = new Intl.DateTimeFormat(LOCALE, {
+  weekday: 'short',
+  day: 'numeric',
+})
+
 const MES_Y_ANIO = new Intl.DateTimeFormat(LOCALE, {
   month: 'long',
   year: 'numeric',
@@ -34,6 +39,11 @@ export function formatearLempiras(monto: number): string {
 
 export function formatearFecha(fecha: string): string {
   return FECHA_LARGA.format(aFechaLocal(fecha))
+}
+
+// "2026-11-23" -> "lun 23", para filas angostas como las del grafico.
+export function formatearDiaCorto(fecha: string): string {
+  return DIA_CORTO.format(aFechaLocal(fecha))
 }
 
 // "2026-11-24" -> "noviembre de 2026".

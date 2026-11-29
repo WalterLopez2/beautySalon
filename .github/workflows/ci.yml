@@ -54,6 +54,34 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # `build` ya incluye la revision de tipos (tsc -b) antes de empaquetar.
       - run: pnpm --filter frontend lint
-      # Pruebas del dominio: logica pura, sin navegador ni backend.
+      # Pruebas unitarias y de componentes (Vitest; jsdom simula el navegador).
       - run: pnpm --filter frontend test
       - run: pnpm --filter frontend build
+
+  e2e:
+    name: Frontend (prueba E2E con Playwright)
+    # Solo si lo anterior paso: no vale la pena abrir un navegador sobre un
+    # build que ya fallo.
+    needs: frontend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Chromium y las librerias del sistema que necesita en Ubuntu.
+      - run: pnpm --filter frontend exec playwright install --with-deps chromium
+      # La API se simula dentro de la prueba: no necesita backend ni PostgreSQL.
+      - run: pnpm --filter frontend test:e2e
+      # Si falla, sube el paso a paso (trace) para revisarlo desde GitHub.
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-e2e
+          path: frontend/test-results
+          retention-days: 7

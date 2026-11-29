@@ -26,6 +26,18 @@ export const CAMPOS_DEL_SALON: readonly CampoDeSalon[] = [
   { campo: 'telefono', etiqueta: 'WhatsApp del salon', ayuda: 'Opcional. Es publico: ahi te escriben las clientas.', maximo: 30 },
 ]
 
+// Lo que la pagina publica mostraria con lo escrito hasta ahora, aplicando
+// los mismos reemplazos que ella cuando un campo opcional queda vacio.
+export interface VistaPreviaDelSalon {
+  marca: string
+  titulo: string
+  descripcion: string
+  telefono: string
+}
+
+// Mismo texto que la portada cuando el salon todavia no tiene nombre.
+const TITULO_SIN_INFORMACION = 'Reservas en linea'
+
 export class BorradorDeSalon {
   readonly campos: CamposDelSalon
 
@@ -58,6 +70,16 @@ export class BorradorDeSalon {
       errores.push(TELEFONO_INVALIDO)
     }
     return errores
+  }
+
+  vistaPrevia(): VistaPreviaDelSalon {
+    const nombre = this.campos.nombre.trim()
+    return {
+      marca: this.campos.marca.trim() || nombre,
+      titulo: this.campos.eslogan.trim() || nombre || TITULO_SIN_INFORMACION,
+      descripcion: this.campos.descripcion.trim(),
+      telefono: this.campos.telefono.trim(),
+    }
   }
 
   aDTO(): InformacionDelSalonDTO {

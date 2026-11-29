@@ -11,6 +11,7 @@ export class Salon {
   readonly eslogan: string
   readonly descripcion: string
   readonly telefono: string | null
+  readonly esencia: string // "Nuestra esencia"; vacia = la seccion no se muestra
   // null = no recibe reservas en linea.
   readonly plazo: PlazoDeReserva | null
   readonly horario: HorarioDeAtencion
@@ -28,6 +29,7 @@ export class Salon {
     this.eslogan = informacion?.eslogan ?? ''
     this.descripcion = informacion?.descripcion ?? ''
     this.telefono = informacion?.telefono ?? null
+    this.esencia = informacion?.esencia?.trim() ?? ''
     this.plazo = plazo
     this.horario = horario
     this.ahora = ahora
@@ -50,6 +52,14 @@ export class Salon {
 
   recibeReservas(): boolean {
     return this.plazo !== null
+  }
+
+  // La duena separa sus parrafos con saltos de linea; los vacios no cuentan.
+  parrafosDeLaEsencia(): string[] {
+    return this.esencia
+      .split('\n')
+      .map((parrafo) => parrafo.trim())
+      .filter(Boolean)
   }
 
   tituloDeLaPagina(): string {

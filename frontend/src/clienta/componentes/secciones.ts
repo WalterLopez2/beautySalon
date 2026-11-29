@@ -3,6 +3,7 @@
 
 export const SECCIONES = {
   servicios: 'servicios',
+  esencia: 'esencia',
   reservar: 'reservar',
   misCitas: 'mis-citas',
 } as const

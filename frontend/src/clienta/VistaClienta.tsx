@@ -7,6 +7,7 @@ import { BotonDeWhatsApp } from './componentes/BotonDeWhatsApp.tsx'
 import { Encabezado } from './componentes/Encabezado.tsx'
 import { PieDePagina } from './componentes/PieDePagina.tsx'
 import { Portada } from './componentes/Portada.tsx'
+import { SeccionEsencia } from './componentes/SeccionEsencia.tsx'
 import { SeccionMisCitas } from './componentes/misCitas/SeccionMisCitas.tsx'
 import { SeccionReservar } from './componentes/reservar/SeccionReservar.tsx'
 import { SeccionServicios } from './componentes/servicios/SeccionServicios.tsx'
@@ -34,6 +35,7 @@ export default function VistaClienta() {
       <Portada salonEnPantalla={salonEnPantalla} />
       <main>
         <SeccionServicios catalogoEnPantalla={catalogoEnPantalla} />
+        <SeccionEsencia salon={salon} />
         <SeccionReservar catalogoEnPantalla={catalogoEnPantalla} salonEnPantalla={salonEnPantalla} />
         <SeccionMisCitas />
       </main>

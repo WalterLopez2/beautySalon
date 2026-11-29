@@ -1,13 +1,17 @@
-// "Mi salon": todo lo que la pagina publica dice del negocio.
+// "Mi salon": todo lo que la pagina publica dice del negocio, con una vista
+// previa que cambia mientras la duena escribe.
 
 import type { FormEvent } from 'react'
 import { ListaDeErrores } from '../../../compartido/componentes/ListaDeErrores.tsx'
-import { CAMPOS_DEL_SALON } from '../../features/salon/BorradorDeSalon.ts'
+import { GRUPOS_DEL_SALON } from '../../features/salon/BorradorDeSalon.ts'
 import { useInformacionDelSalon } from '../../hooks/useInformacionDelSalon.ts'
 import { EstadoDeConsulta } from '../EstadoDeConsulta.tsx'
+import { CampoDelSalon } from './CampoDelSalon.tsx'
+import { VistaPreviaDelSalon } from './VistaPreviaDelSalon.tsx'
 
 export function SeccionSalon() {
   const s = useInformacionDelSalon()
+  const borrador = s.borrador
 
   function enviar(evento: FormEvent<HTMLFormElement>): void {
     evento.preventDefault()
@@ -17,38 +21,48 @@ export function SeccionSalon() {
   return (
     <section aria-labelledby="titulo-salon">
       <h2 id="titulo-salon">Mi salon</h2>
-      <p>Esto es lo que ven las clientas en tu pagina.</p>
+      <p className="seccion-panel__introduccion">Esto es lo que ven las clientas en tu pagina.</p>
 
-      <EstadoDeConsulta cargando={s.cargando} error={s.error} onReintentar={s.recargar}>
-        <form onSubmit={enviar} noValidate>
-          {CAMPOS_DEL_SALON.map(({ campo, etiqueta, ayuda, maximo }) => {
-            const propiedades = {
-              id: `salon-${campo}`,
-              'aria-describedby': `salon-${campo}-ayuda`,
-              maxLength: maximo,
-              disabled: s.guardando,
-              value: s.borrador?.campos[campo] ?? '',
-            }
-            return (
-              <div key={campo}>
-                <label htmlFor={propiedades.id}>{etiqueta}</label>
-                {campo === 'descripcion' ? (
-                  <textarea {...propiedades} onChange={(e) => s.cambiar({ [campo]: e.target.value })} />
-                ) : (
-                  <input {...propiedades} onChange={(e) => s.cambiar({ [campo]: e.target.value })} />
+      <EstadoDeConsulta cargando={s.cargando || !borrador} error={s.error} onReintentar={s.recargar}>
+        {borrador && (
+          <div className="mi-salon">
+            <form className="mi-salon__formulario" onSubmit={enviar} noValidate>
+              {GRUPOS_DEL_SALON.map((grupo) => (
+                <fieldset key={grupo.titulo} className="grupo-panel">
+                  <legend className="grupo-panel__titulo">{grupo.titulo}</legend>
+                  {grupo.campos.map((definicion) => (
+                    <CampoDelSalon
+                      key={definicion.campo}
+                      definicion={definicion}
+                      valor={borrador.campos[definicion.campo]}
+                      deshabilitado={s.guardando}
+                      onCambiar={(valor) => s.cambiar({ [definicion.campo]: valor })}
+                    />
+                  ))}
+                </fieldset>
+              ))}
+
+              <ListaDeErrores errores={s.errores} />
+
+              <div className="acciones-panel acciones-panel--fija">
+                <button
+                  type="submit"
+                  className="boton-principal"
+                  disabled={s.guardando || !s.hayCambiosSinGuardar}
+                >
+                  {s.guardando ? 'Guardando...' : 'Guardar mi salon'}
+                </button>
+                {s.seGuardo && (
+                  <p className="acciones-panel__aviso" role="status">
+                    Guardado. Las clientas lo veran al abrir la pagina.
+                  </p>
                 )}
-                <p id={`salon-${campo}-ayuda`}>{ayuda}</p>
               </div>
-            )
-          })}
+            </form>
 
-          <ListaDeErrores errores={s.errores} />
-          {s.seGuardo && <p role="status">Guardado. Las clientas lo veran al abrir la pagina.</p>}
-
-          <button type="submit" disabled={s.guardando || !s.hayCambiosSinGuardar}>
-            {s.guardando ? 'Guardando...' : 'Guardar mi salon'}
-          </button>
-        </form>
+            <VistaPreviaDelSalon vista={borrador.vistaPrevia()} />
+          </div>
+        )}
       </EstadoDeConsulta>
     </section>
   )

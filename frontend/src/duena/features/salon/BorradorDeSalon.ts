@@ -18,12 +18,28 @@ export interface CampoDeSalon {
   maximo: number // igual que el backend
 }
 
-export const CAMPOS_DEL_SALON: readonly CampoDeSalon[] = [
-  { campo: 'nombre', etiqueta: 'Nombre del salon', ayuda: 'Sale al pie de la pagina y en la pestana.', maximo: 80 },
-  { campo: 'marca', etiqueta: 'Nombre corto', ayuda: 'Sale arriba, junto al menu. Si lo dejas vacio se usa el nombre.', maximo: 24 },
-  { campo: 'eslogan', etiqueta: 'Eslogan', ayuda: 'Es el titulo grande de la pagina.', maximo: 120 },
-  { campo: 'descripcion', etiqueta: 'Descripcion', ayuda: 'El texto debajo del eslogan.', maximo: 300 },
-  { campo: 'telefono', etiqueta: 'WhatsApp del salon', ayuda: 'Opcional. Es publico: ahi te escriben las clientas.', maximo: 30 },
+export interface GrupoDeCamposDelSalon {
+  titulo: string
+  campos: readonly CampoDeSalon[]
+}
+
+// En el orden y los grupos en que se muestran en "Mi salon".
+export const GRUPOS_DEL_SALON: readonly GrupoDeCamposDelSalon[] = [
+  {
+    titulo: 'Lo que dice tu pagina',
+    campos: [
+      { campo: 'nombre', etiqueta: 'Nombre del salon', ayuda: 'Sale al pie de la pagina y en la pestana.', maximo: 80 },
+      { campo: 'marca', etiqueta: 'Nombre corto', ayuda: 'Sale arriba, junto al menu. Si lo dejas vacio se usa el nombre.', maximo: 24 },
+      { campo: 'eslogan', etiqueta: 'Eslogan', ayuda: 'Es el titulo grande de la pagina.', maximo: 120 },
+      { campo: 'descripcion', etiqueta: 'Descripcion', ayuda: 'El texto debajo del eslogan.', maximo: 300 },
+    ],
+  },
+  {
+    titulo: 'Contacto',
+    campos: [
+      { campo: 'telefono', etiqueta: 'WhatsApp del salon', ayuda: 'Opcional. Es publico: ahi te escriben las clientas.', maximo: 30 },
+    ],
+  },
 ]
 
 // Lo que la pagina publica mostraria con lo escrito hasta ahora, aplicando

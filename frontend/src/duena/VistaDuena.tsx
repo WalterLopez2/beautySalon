@@ -12,6 +12,8 @@ import { useSesion } from './hooks/useSesion.ts'
 import '@fontsource/jost/latin-400.css'
 import '@fontsource/jost/latin-500.css'
 import '@fontsource/cormorant-garamond/latin-500.css'
+// La letra del eslogan, para que la vista previa de Mi salon se vea igual.
+import '@fontsource/pinyon-script/latin-400.css'
 import './VistaDuena.css'
 
 export default function VistaDuena() {

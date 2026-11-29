@@ -62,7 +62,7 @@ export function crearDependencias(baseDeDatos: BaseDeDatos, configuracion: Confi
   return {
     clienta: {
       consultarAgenda: new ConsultarAgendaDelDia({ horario, bloqueos, citas }),
-      consultarSalon: new ConsultarSalon({ salon, horario }),
+      consultarSalon: new ConsultarSalon({ salon, horario, bloqueos }),
       horario,
       servicios,
       citas,

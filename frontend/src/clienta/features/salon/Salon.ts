@@ -1,7 +1,7 @@
 // El salon como lo ve la clienta: quien es y si esta recibiendo reservas.
 // Todo lo escribe la duena en el panel.
 
-import type { InformacionDelSalonDTO, SalonDTO } from '../../../compartido/tipos/api.ts'
+import type { InformacionDelSalonDTO, PreguntaFrecuenteDTO, SalonDTO } from '../../../compartido/tipos/api.ts'
 import {
   NOMBRE_DE_LA_RED,
   REDES_SOCIALES,
@@ -19,6 +19,12 @@ export interface RedDelSalon {
   enlace: string
 }
 
+export interface PreguntaDelSalon {
+  id: number
+  pregunta: string
+  respuesta: string
+}
+
 const BUSCAR_EN_EL_MAPA = 'https://www.google.com/maps/search/?api=1&query='
 
 export class Salon {
@@ -30,6 +36,7 @@ export class Salon {
   readonly esencia: string // "Nuestra esencia"; vacia = la seccion no se muestra
   readonly direccion: string
   readonly redes: readonly RedDelSalon[] // solo las que la duena lleno
+  readonly preguntas: readonly PreguntaDelSalon[] // vacia = la seccion no se muestra
   // null = no recibe reservas en linea.
   readonly plazo: PlazoDeReserva | null
   readonly horario: HorarioDeAtencion
@@ -41,6 +48,7 @@ export class Salon {
     plazo: PlazoDeReserva | null,
     horario: HorarioDeAtencion,
     ahora: string | null,
+    preguntas: readonly PreguntaFrecuenteDTO[],
   ) {
     this.nombre = informacion?.nombre ?? ''
     this.marca = informacion?.marca ?? this.nombre
@@ -50,17 +58,19 @@ export class Salon {
     this.esencia = informacion?.esencia?.trim() ?? ''
     this.direccion = informacion?.direccion?.trim() ?? ''
     this.redes = redesDe(informacion)
+    this.preguntas = preguntasConTexto(preguntas)
     this.plazo = plazo
     this.horario = horario
     this.ahora = ahora
   }
 
-  static desdeDTO({ informacion, reservas, diasDeAtencion }: SalonDTO): Salon {
+  static desdeDTO({ informacion, reservas, diasDeAtencion, preguntas }: SalonDTO): Salon {
     return new Salon(
       informacion,
       reservas && PlazoDeReserva.desdeDTO(reservas),
       HorarioDeAtencion.desdeDTO(diasDeAtencion),
       reservas?.ahora ?? null,
+      preguntas,
     )
   }
 
@@ -101,5 +111,13 @@ function redesDe(informacion: InformacionDelSalonDTO | null): RedDelSalon[] {
     const usuario = informacion?.[red]
     if (!usuario || !esUsuarioValido(red, usuario)) return []
     return [{ red, nombre: NOMBRE_DE_LA_RED[red], usuario, enlace: enlaceDeRed(red, usuario) }]
+  })
+}
+
+// Sin espacios de mas; una pregunta o respuesta vacia no se muestra.
+function preguntasConTexto(preguntas: readonly PreguntaFrecuenteDTO[]): PreguntaDelSalon[] {
+  return preguntas.flatMap(({ id, pregunta, respuesta }) => {
+    const conTexto = { id, pregunta: pregunta.trim(), respuesta: respuesta.trim() }
+    return conTexto.pregunta && conTexto.respuesta ? [conTexto] : []
   })
 }

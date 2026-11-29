@@ -956,6 +956,61 @@
   font-size: 15px;
 }
 
+/* ----- Preguntas frecuentes ----- */
+
+.preguntas-del-panel {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pregunta-del-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 16px;
+  border: 1px solid var(--color-line);
+  border-left: 4px solid var(--color-gold);
+  border-radius: 14px;
+  padding: 14px 16px;
+  background: var(--color-surface);
+}
+
+.pregunta-del-panel__texto {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.pregunta-del-panel__pregunta {
+  font-weight: 500;
+}
+
+/* Respeta los saltos de linea que escribio la duena. */
+.pregunta-del-panel__respuesta {
+  margin-top: 4px;
+  color: var(--color-muted);
+  font-size: 15px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.pregunta-del-panel__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Boton redondo con solo un icono (subir, bajar). */
+.boton-icono {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+}
+
 /* ----- Ingresos: graficos de barras ----- */
 
 .ingresos {

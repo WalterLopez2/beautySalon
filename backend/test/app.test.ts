@@ -64,6 +64,8 @@ const bloqueosDelSalon: Bloqueo[] = [
   { id: 1, desde: '2026-11-11', hasta: '2026-11-11', inicioMin: null, finMin: null, motivo: 'Feriado' },
   { id: 2, desde: '2026-11-10', hasta: '2026-11-10', inicioMin: 720, finMin: 780, motivo: 'Tramite' },
 ];
+const preguntaDelSalon = { id: 3, pregunta: 'Aceptan tarjeta?', respuesta: 'Si, todas.' };
+
 const repositorioDeBloqueos = {
   delDia: async (fecha: string) => bloqueosDelSalon.filter((b) => b.desde <= fecha && fecha <= b.hasta),
   entre: async () => bloqueosDelSalon,
@@ -99,7 +101,9 @@ const app = crearApp({
         horarioDelDia: async (dia) => (dia === DOMINGO ? null : { aperturaMin: 540, cierreMin: 1080 }),
       },
     }, () => new Date('2026-11-09T14:00:00Z')),
-    consultarSalon: { ejecutar: async () => ({ informacion: informacionDelSalon, reservas: null, diasDeAtencion: [] }) },
+    consultarSalon: {
+      ejecutar: async () => ({ informacion: informacionDelSalon, reservas: null, diasDeAtencion: [], preguntas: [] }),
+    },
     horario: {
       obtenerConfiguracion: async () => ({ ...configuracionDelSalon, citasPorConexionAlDia: CUPO_POR_CONEXION }),
     },
@@ -150,6 +154,17 @@ const app = crearApp({
     bloqueos: {
       bloqueos: repositorioDeBloqueos,
       crearBloqueo: new CrearBloqueo({ bloqueos: repositorioDeBloqueos, citas: { listarEntre: async () => [cita] } }),
+    },
+    // Las reglas (maximo de preguntas, orden completo) las prueban sus casos
+    // de uso; aqui se prueba lo que es de la API: leer, validar y responder.
+    preguntas: {
+      preguntas: {
+        listar: async () => [preguntaDelSalon],
+        actualizar: async (id, datos) => (id === 3 ? { id, ...datos } : null),
+        eliminar: async (id) => id === 3,
+      },
+      crearPregunta: { ejecutar: async (datos) => ({ id: 4, ...datos }) },
+      ordenarPreguntas: { ejecutar: async () => [preguntaDelSalon] },
     },
   },
 });
@@ -343,6 +358,11 @@ const RUTAS_DEL_PANEL: ReadonlyArray<readonly [metodo: string, ruta: string]> = 
   ['GET', '/bloqueos?desde=2026-11-01&hasta=2026-11-30'],
   ['POST', '/bloqueos'],
   ['DELETE', '/bloqueos/1'],
+  ['GET', '/preguntas'],
+  ['POST', '/preguntas'],
+  ['PUT', '/preguntas/orden'],
+  ['PUT', '/preguntas/3'],
+  ['DELETE', '/preguntas/3'],
 ];
 
 // Un token bien firmado pero que vencio hace una hora.
@@ -638,7 +658,12 @@ describe('Informacion del salon', () => {
   it('la pagina publica la lee sin sesion y sin guardarla en cache', async () => {
     const respuesta = await pedir('/salon');
 
-    expect(await respuesta.json()).toEqual({ informacion: informacionDelSalon, reservas: null, diasDeAtencion: [] });
+    expect(await respuesta.json()).toEqual({
+      informacion: informacionDelSalon,
+      reservas: null,
+      diasDeAtencion: [],
+      preguntas: [],
+    });
     expect(respuesta.headers.get('cache-control')).toBe('no-store');
   });
 
@@ -739,6 +764,61 @@ describe('API del panel: dias libres y bloqueos', () => {
 
     expect(eliminado.status).toBe(204);
     expect(inexistente.status).toBe(404);
+  });
+});
+
+describe('API del panel: preguntas frecuentes', () => {
+  it('lista las preguntas', async () => {
+    const respuesta = await pedir('/panel/preguntas', conSesion());
+
+    expect(await respuesta.json()).toEqual([preguntaDelSalon]);
+  });
+
+  it('agrega una pregunta sin espacios de mas', async () => {
+    const datos = { pregunta: '  Aceptan tarjeta?  ', respuesta: ' Si, todas. ' };
+
+    const respuesta = await pedir('/panel/preguntas', conJson('POST', datos, tokenNuevo()));
+
+    expect(respuesta.status).toBe(201);
+    expect(await respuesta.json()).toEqual({ id: 4, pregunta: 'Aceptan tarjeta?', respuesta: 'Si, todas.' });
+  });
+
+  it.each([
+    { pregunta: '', respuesta: 'Si' },
+    { pregunta: 'Aceptan tarjeta?', respuesta: '   ' },
+    { pregunta: 'a'.repeat(201), respuesta: 'Si' },
+    { pregunta: 'Aceptan tarjeta?', respuesta: 'a'.repeat(1001) },
+  ])('rechaza la pregunta %o', async (datos) => {
+    expect((await pedir('/panel/preguntas', conJson('POST', datos, tokenNuevo()))).status).toBe(400);
+  });
+
+  it('edita una pregunta y responde 404 si no existe', async () => {
+    const datos = { pregunta: 'Aceptan tarjeta?', respuesta: 'Solo Visa.' };
+
+    const editada = await pedir('/panel/preguntas/3', conJson('PUT', datos, tokenNuevo()));
+    const inexistente = await pedir('/panel/preguntas/99', conJson('PUT', datos, tokenNuevo()));
+
+    expect(await editada.json()).toEqual({ id: 3, ...datos });
+    expect(inexistente.status).toBe(404);
+  });
+
+  it('elimina una pregunta y responde 404 si no existe', async () => {
+    const eliminada = await pedir('/panel/preguntas/3', { method: 'DELETE', ...conSesion() });
+    const inexistente = await pedir('/panel/preguntas/99', { method: 'DELETE', ...conSesion() });
+
+    expect(eliminada.status).toBe(204);
+    expect(inexistente.status).toBe(404);
+  });
+
+  it('guarda el nuevo orden y responde la lista ordenada', async () => {
+    const respuesta = await pedir('/panel/preguntas/orden', conJson('PUT', { ids: [3] }, tokenNuevo()));
+
+    expect(respuesta.status).toBe(200);
+    expect(await respuesta.json()).toEqual([preguntaDelSalon]);
+  });
+
+  it.each([{}, { ids: 'todas' }, { ids: [0] }, { ids: ['3; DROP TABLE'] }])('rechaza el orden %o', async (cuerpo) => {
+    expect((await pedir('/panel/preguntas/orden', conJson('PUT', cuerpo, tokenNuevo()))).status).toBe(400);
   });
 });
 

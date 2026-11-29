@@ -401,6 +401,68 @@
   font: 400 clamp(28px, 4vw, 36px) / 1.2 var(--fuente-firma);
 }
 
+/* ----- Preguntas frecuentes: acordeon con <details> ----- */
+
+.preguntas {
+  border-top: 1px solid var(--color-line);
+}
+
+.preguntas__contenido {
+  max-width: 760px;
+}
+
+.preguntas__lista {
+  margin-top: 24px;
+  border-top: 1px solid var(--color-line);
+}
+
+.pregunta {
+  border-bottom: 1px solid var(--color-line);
+}
+
+/* Toda la fila se toca para abrir; el "+" gira y queda como "x" al abrirse. */
+.pregunta__titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 56px;
+  padding: 12px 0;
+  color: var(--color-ink);
+  font: 500 clamp(20px, 2.6vw, 24px) / 1.3 var(--fuente-titulos);
+  list-style: none;
+  cursor: pointer;
+}
+
+.pregunta__titulo::-webkit-details-marker {
+  display: none;
+}
+
+.pregunta__titulo::after {
+  content: '+';
+  flex-shrink: 0;
+  color: var(--color-gold);
+  font: 300 28px/1 var(--fuente-texto);
+  transition: transform 0.2s ease;
+}
+
+.pregunta[open] > .pregunta__titulo::after {
+  transform: rotate(45deg);
+}
+
+.pregunta__titulo:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 4px;
+}
+
+.pregunta__respuesta {
+  margin: 0 0 18px;
+  max-width: 62ch;
+  color: var(--color-muted);
+  white-space: pre-line; /* respeta los saltos de linea de la duena */
+  overflow-wrap: anywhere;
+}
+
 /* ----- Reservar ----- */
 
 .seccion--suave {

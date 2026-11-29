@@ -18,6 +18,9 @@ import { RepositorioClientasHttp } from './features/clientas/repositorioClientas
 import type { RepositorioClientas } from './features/clientas/repositorioClientas.ts'
 import { GuardarHorario } from './features/horario/GuardarHorario.ts'
 import { RepositorioHorarioHttp } from './features/horario/repositorioHorario.ts'
+import { GuardarPregunta } from './features/preguntas/GuardarPregunta.ts'
+import { RepositorioPreguntasHttp } from './features/preguntas/repositorioPreguntas.ts'
+import type { RepositorioPreguntas } from './features/preguntas/repositorioPreguntas.ts'
 import type { RepositorioHorario } from './features/horario/repositorioHorario.ts'
 import { GuardarSalon } from './features/salon/GuardarSalon.ts'
 import { RepositorioSalonHttp } from './features/salon/repositorioSalon.ts'
@@ -44,6 +47,8 @@ export interface ContenedorDuena {
   guardarHorario: GuardarHorario
   repositorioBloqueos: RepositorioBloqueos
   crearBloqueo: CrearBloqueo
+  repositorioPreguntas: RepositorioPreguntas
+  guardarPregunta: GuardarPregunta
 }
 
 function crearContenedor(urlBase: string): ContenedorDuena {
@@ -57,6 +62,7 @@ function crearContenedor(urlBase: string): ContenedorDuena {
   const repositorioSalon = new RepositorioSalonHttp(http)
   const repositorioHorario = new RepositorioHorarioHttp(http)
   const repositorioBloqueos = new RepositorioBloqueosHttp(http)
+  const repositorioPreguntas = new RepositorioPreguntasHttp(http)
 
   return {
     avisosDeSesion,
@@ -74,6 +80,8 @@ function crearContenedor(urlBase: string): ContenedorDuena {
     guardarHorario: new GuardarHorario(repositorioHorario),
     repositorioBloqueos,
     crearBloqueo: new CrearBloqueo(repositorioBloqueos),
+    repositorioPreguntas,
+    guardarPregunta: new GuardarPregunta(repositorioPreguntas),
   }
 }
 

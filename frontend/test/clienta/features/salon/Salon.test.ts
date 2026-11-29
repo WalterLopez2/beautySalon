@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { Salon } from '../../../../src/clienta/features/salon/Salon.ts'
-import type { InformacionDelSalonDTO } from '../../../../src/compartido/tipos/api.ts'
+import type { InformacionDelSalonDTO, PreguntaFrecuenteDTO } from '../../../../src/compartido/tipos/api.ts'
 
 function salonCon(cambios: Partial<InformacionDelSalonDTO>): Salon {
   const informacion: InformacionDelSalonDTO = {
@@ -19,10 +19,10 @@ function salonCon(cambios: Partial<InformacionDelSalonDTO>): Salon {
     tiktok: null,
     ...cambios,
   }
-  return Salon.desdeDTO({ informacion, reservas: null, diasDeAtencion: [] })
+  return Salon.desdeDTO({ informacion, reservas: null, diasDeAtencion: [], preguntas: [] })
 }
 
-const sinInformacion = Salon.desdeDTO({ informacion: null, reservas: null, diasDeAtencion: [] })
+const sinInformacion = Salon.desdeDTO({ informacion: null, reservas: null, diasDeAtencion: [], preguntas: [] })
 
 describe('Salon: nuestra esencia', () => {
   it('cada salto de linea que escribio la duena es un parrafo', () => {
@@ -94,5 +94,32 @@ describe('Salon: direccion', () => {
   it('sin direccion no hay enlace al mapa', () => {
     expect(salonCon({ direccion: '   ' }).enlaceDelMapa()).toBeNull()
     expect(sinInformacion.enlaceDelMapa()).toBeNull()
+  })
+})
+
+describe('Salon: preguntas frecuentes', () => {
+  function salonConPreguntas(preguntas: PreguntaFrecuenteDTO[]): Salon {
+    return Salon.desdeDTO({ informacion: null, reservas: null, diasDeAtencion: [], preguntas })
+  }
+
+  it('las muestra en el orden que eligio la duena, sin espacios de mas', () => {
+    const salon = salonConPreguntas([
+      { id: 9, pregunta: ' Atienden sin cita? ', respuesta: ' Si, si hay espacio. ' },
+      { id: 4, pregunta: 'Aceptan tarjeta?', respuesta: 'Si, todas.' },
+    ])
+
+    expect(salon.preguntas).toEqual([
+      { id: 9, pregunta: 'Atienden sin cita?', respuesta: 'Si, si hay espacio.' },
+      { id: 4, pregunta: 'Aceptan tarjeta?', respuesta: 'Si, todas.' },
+    ])
+  })
+
+  it('una pregunta sin texto no se muestra', () => {
+    const salon = salonConPreguntas([
+      { id: 1, pregunta: '   ', respuesta: 'Si' },
+      { id: 2, pregunta: 'Aceptan tarjeta?', respuesta: '  ' },
+    ])
+
+    expect(salon.preguntas).toEqual([])
   })
 })

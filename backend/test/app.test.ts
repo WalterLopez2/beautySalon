@@ -9,6 +9,7 @@ import { ConsultarAgendaDelDia } from '../src/clienta/ConsultarAgendaDelDia';
 import type { CitaRegistrada } from '../src/compartido/citas/repositorioCitas';
 import { Cliente } from '../src/compartido/clientes/repositorioClientes';
 import type { Bloqueo } from '../src/compartido/dominio/bloqueos';
+import type { LogoDelSalon } from '../src/compartido/dominio/logoDelSalon';
 import { Conflicto, NoAutorizado } from '../src/compartido/errores';
 import { hashDeCodigo } from '../src/compartido/seguridad/codigosDeConsulta';
 import { LimitadorPorIp } from '../src/compartido/seguridad/LimitadorPorIp';
@@ -64,6 +65,11 @@ const bloqueosDelSalon: Bloqueo[] = [
   { id: 1, desde: '2026-11-11', hasta: '2026-11-11', inicioMin: null, finMin: null, motivo: 'Feriado' },
   { id: 2, desde: '2026-11-10', hasta: '2026-11-10', inicioMin: 720, finMin: 780, motivo: 'Tramite' },
 ];
+// El logo que "guardo" la duena; las pruebas del logo lo cambian en orden.
+const VERSION_DEL_LOGO = '2026-11-29T21:00:00.000Z';
+let logoGuardado: LogoDelSalon | null = null;
+const FIRMA_PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+
 const preguntaDelSalon = { id: 3, pregunta: 'Aceptan tarjeta?', respuesta: 'Si, todas.' };
 
 const repositorioDeBloqueos = {
@@ -102,12 +108,19 @@ const app = crearApp({
       },
     }, () => new Date('2026-11-09T14:00:00Z')),
     consultarSalon: {
-      ejecutar: async () => ({ informacion: informacionDelSalon, reservas: null, diasDeAtencion: [], preguntas: [] }),
+      ejecutar: async () => ({
+        informacion: informacionDelSalon,
+        reservas: null,
+        diasDeAtencion: [],
+        preguntas: [],
+        versionDelLogo: null,
+      }),
     },
     horario: {
       obtenerConfiguracion: async () => ({ ...configuracionDelSalon, citasPorConexionAlDia: CUPO_POR_CONEXION }),
     },
     servicios: { listarActivos: async () => [] },
+    logo: { obtener: async () => logoGuardado },
     citas: {
       listarPorTelefonoYCodigo: async (telefono, codigoHash) =>
         telefono === TELEFONO_DE_ANA && codigoHash === hashDeCodigo(CODIGO_DE_ANA) ? [cita] : [],
@@ -148,6 +161,16 @@ const app = crearApp({
       },
       horario: { obtenerSemanal: async () => null },
       salon: { obtener: async () => informacionDelSalon, guardar: async (informacion) => informacion },
+      logo: {
+        version: async () => logoGuardado?.actualizadoEn ?? null,
+        guardar: async ({ tipo, datos }) => {
+          logoGuardado = { tipo, datos: Buffer.from(datos), actualizadoEn: VERSION_DEL_LOGO };
+          return VERSION_DEL_LOGO;
+        },
+        eliminar: async () => {
+          logoGuardado = null;
+        },
+      },
       // El caso de uso real, con una transaccion falsa: asi se prueban sus validaciones.
       guardarHorario: new GuardarHorario((trabajo) => trabajo({ guardarSemanal: async () => {} })),
     },
@@ -363,6 +386,9 @@ const RUTAS_DEL_PANEL: ReadonlyArray<readonly [metodo: string, ruta: string]> = 
   ['PUT', '/preguntas/orden'],
   ['PUT', '/preguntas/3'],
   ['DELETE', '/preguntas/3'],
+  ['GET', '/salon/logo'],
+  ['PUT', '/salon/logo'],
+  ['DELETE', '/salon/logo'],
 ];
 
 // Un token bien firmado pero que vencio hace una hora.
@@ -411,7 +437,7 @@ describe('Frontera: el panel exige sesion en todas sus rutas', () => {
 describe('Frontera: las rutas del panel no existen fuera de /panel', () => {
   // Ni siquiera con una sesion valida: el error que se busca evitar es montar
   // un router del panel en el lugar equivocado y dejarlo publico.
-  const tambienPublicas = ['/servicios', '/salon'];
+  const tambienPublicas = ['/servicios', '/salon', '/salon/logo'];
   const fueraDelPanel = RUTAS_DEL_PANEL.filter(([metodo, ruta]) => !(metodo === 'GET' && tambienPublicas.includes(ruta)));
 
   it.each(fueraDelPanel)('%s %s responde 404', async (metodo, ruta) => {
@@ -663,6 +689,7 @@ describe('Informacion del salon', () => {
       reservas: null,
       diasDeAtencion: [],
       preguntas: [],
+      versionDelLogo: null,
     });
     expect(respuesta.headers.get('cache-control')).toBe('no-store');
   });
@@ -819,6 +846,64 @@ describe('API del panel: preguntas frecuentes', () => {
 
   it.each([{}, { ids: 'todas' }, { ids: [0] }, { ids: ['3; DROP TABLE'] }])('rechaza el orden %o', async (cuerpo) => {
     expect((await pedir('/panel/preguntas/orden', conJson('PUT', cuerpo, tokenNuevo()))).status).toBe(400);
+  });
+});
+
+describe('Logo del salon', () => {
+  // La imagen viaja tal cual (no como JSON), con su tipo en Content-Type.
+  function subirLogo(bytes: Uint8Array, tipo: string) {
+    return pedir('/panel/salon/logo', {
+      method: 'PUT',
+      headers: { 'Content-Type': tipo, Cookie: `sesionDuena=${tokenNuevo()}`, ...DEL_FRONTEND },
+      body: new Uint8Array(bytes), // copia con su propio ArrayBuffer, como pide fetch
+    });
+  }
+
+  const png = Uint8Array.from([...FIRMA_PNG, 1, 2, 3, 4]);
+
+  it('sin logo, la pagina publica responde 404', async () => {
+    expect((await pedir('/salon/logo')).status).toBe(404);
+  });
+
+  it('la duena sube un PNG y el panel recibe su version', async () => {
+    const respuesta = await subirLogo(png, 'image/png');
+
+    expect(respuesta.status).toBe(200);
+    expect(await respuesta.json()).toEqual({ actualizadoEn: VERSION_DEL_LOGO });
+    expect(await (await pedir('/panel/salon/logo', conSesion())).json()).toEqual({ actualizadoEn: VERSION_DEL_LOGO });
+  });
+
+  it('la pagina publica lo sirve con su tipo exacto y sin dejar adivinar otro', async () => {
+    const respuesta = await pedir(`/salon/logo?v=${VERSION_DEL_LOGO}`);
+
+    expect(respuesta.status).toBe(200);
+    expect(respuesta.headers.get('content-type')).toBe('image/png');
+    expect(respuesta.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(respuesta.headers.get('cache-control')).toContain('max-age');
+    expect(new Uint8Array(await respuesta.arrayBuffer())).toEqual(png);
+  });
+
+  it.each([
+    ['un SVG', Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'), 'image/svg+xml'],
+    ['un HTML que dice ser PNG', Buffer.from('<html><script>alert(1)</script></html>'), 'image/png'],
+    ['un PNG enviado como JSON', png, 'application/json'],
+  ])('rechaza %s con 400 y deja el logo como estaba', async (_caso, bytes, tipo) => {
+    expect((await subirLogo(bytes, tipo)).status).toBe(400);
+    expect(logoGuardado?.datos).toEqual(Buffer.from(png));
+  });
+
+  it('rechaza una imagen de mas de 300 KB con 413', async () => {
+    const enorme = new Uint8Array(300 * 1024 + 1);
+    enorme.set(FIRMA_PNG);
+
+    expect((await subirLogo(enorme, 'image/png')).status).toBe(413);
+  });
+
+  it('la duena quita el logo y la pagina vuelve a no tenerlo', async () => {
+    const respuesta = await pedir('/panel/salon/logo', { method: 'DELETE', ...conSesion() });
+
+    expect(await respuesta.json()).toEqual({ actualizadoEn: null });
+    expect((await pedir('/salon/logo')).status).toBe(404);
   });
 });
 

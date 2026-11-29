@@ -1,17 +1,24 @@
 // Barra superior fija con la marca y los enlaces a cada seccion.
-// Solo presentacion: la marca la escribe la duena en el panel.
+// Solo presentacion: la marca y el logo los pone la duena en el panel.
 
 import { ENLACES_DEL_MENU, SECCIONES } from './secciones.ts'
 
 interface Props {
   marca: string
+  logo: string | null // direccion de la imagen; sin logo se muestra la marca
 }
 
-export function Encabezado({ marca }: Props) {
+export function Encabezado({ marca, logo }: Props) {
   return (
     <nav className="encabezado" aria-label="Principal">
       <div className="contenedor encabezado__contenido">
-        <span className="encabezado__marca">{marca}</span>
+        {logo ? (
+          // El nombre como texto alternativo: lo lee el lector de pantalla y
+          // se ve si la imagen no carga.
+          <img className="encabezado__logo" src={logo} alt={marca || 'Logo del salon'} />
+        ) : (
+          <span className="encabezado__marca">{marca}</span>
+        )}
 
         <ul className="encabezado__enlaces">
           {ENLACES_DEL_MENU.map((enlace) => (

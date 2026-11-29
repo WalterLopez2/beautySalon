@@ -27,6 +27,8 @@ export interface Http {
   actualizar<T>(ruta: string, cuerpo: unknown): Promise<T>
   reemplazar<T>(ruta: string, cuerpo: unknown): Promise<T>
   eliminar(ruta: string): Promise<void>
+  // PUT con un archivo tal cual (no JSON); su tipo va en Content-Type.
+  enviarArchivo<T>(ruta: string, archivo: Blob): Promise<T>
 }
 
 // Se llama cuando el servidor responde 401. La sesion viaja en una cookie que
@@ -82,6 +84,10 @@ export class ClienteHttp implements Http {
 
   async eliminar(ruta: string): Promise<void> {
     await this.pedir<void>(ruta, { method: 'DELETE' })
+  }
+
+  enviarArchivo<T>(ruta: string, archivo: Blob): Promise<T> {
+    return this.pedir<T>(ruta, { method: 'PUT', headers: { 'Content-Type': archivo.type }, body: archivo })
   }
 
   private async pedir<T>(ruta: string, opciones: RequestInit): Promise<T> {

@@ -15,6 +15,7 @@ const configuracion: ConfiguracionDelSalon = {
 const lunes: HorarioDeUnDia = { diaSemana: 1, aperturaMin: 540, cierreMin: 1080 };
 // 04:30 UTC del 23 = 22:30 del 22 en Honduras. El plazo va del 22-11 al 02-12.
 const reloj = () => new Date('2026-11-23T04:30:00Z');
+const VERSION_DEL_LOGO = '2026-11-29T21:00:00.000Z';
 const preguntasDelSalon: PreguntaFrecuente[] = [
   { id: 2, pregunta: 'Atienden sin cita?', respuesta: 'Si, si hay espacio.' },
   { id: 1, pregunta: 'Aceptan tarjeta?', respuesta: 'Si, todas.' },
@@ -36,6 +37,7 @@ function consultar(
       horario: { obtenerSemanal: async () => semanal },
       bloqueos,
       preguntas: { listar: async () => preguntasDelSalon },
+      logo: { version: async () => VERSION_DEL_LOGO },
     },
     reloj,
   );
@@ -70,6 +72,12 @@ describe('ConsultarSalon', () => {
 
   it('las preguntas salen aunque el salon todavia no tenga horario', async () => {
     expect((await consultar(null)).preguntas).toEqual(preguntasDelSalon);
+  });
+
+  // Solo la version (cuando cambio): la imagen se pide aparte, a GET /salon/logo.
+  it('dice que version del logo hay, con o sin horario', async () => {
+    expect((await consultar({ configuracion, dias: [lunes] })).versionDelLogo).toBe(VERSION_DEL_LOGO);
+    expect((await consultar(null)).versionDelLogo).toBe(VERSION_DEL_LOGO);
   });
 
   it('sin ningun dia abierto no recibe reservas', async () => {

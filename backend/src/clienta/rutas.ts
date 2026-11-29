@@ -7,8 +7,9 @@ import { aCitaDTO } from '../compartido/citas/presentacion';
 import type { CitaRegistrada } from '../compartido/citas/repositorioCitas';
 import type { ConfiguracionDelSalon } from '../compartido/dominio/horario';
 import { LARGO_MAXIMO } from '../compartido/dominio/limitesDeDatos';
+import type { LogoDelSalon } from '../compartido/dominio/logoDelSalon';
 import { esTelefonoValido, normalizarTelefono, TELEFONO_INVALIDO } from '../compartido/dominio/telefono';
-import { DatosInvalidos } from '../compartido/errores';
+import { DatosInvalidos, NoEncontrado } from '../compartido/errores';
 import {
   leerCampos,
   leerCorreoOpcional,
@@ -26,11 +27,15 @@ import type { CitaAgendada, SolicitudDeCita } from './AgendarCita';
 import type { SalonPublico } from './ConsultarSalon';
 import { aAgendaPublica, type AgendaDelDiaPublica } from './presentacion';
 
+// Una version del logo nunca cambia: si la duena sube otro, cambia la direccion.
+const CACHE_DE_UNA_VERSION = 'public, max-age=31536000, immutable';
+
 export interface DependenciasDeLaClienta {
   consultarAgenda: { ejecutar(fecha: string): Promise<AgendaDelDiaPublica> };
   consultarSalon: { ejecutar(): Promise<SalonPublico> };
   horario: { obtenerConfiguracion(): Promise<ConfiguracionDelSalon | null> };
   servicios: { listarActivos(): Promise<Servicio[]> };
+  logo: { obtener(): Promise<LogoDelSalon | null> };
   citas: { listarPorTelefonoYCodigo(telefono: string, codigoHash: string): Promise<CitaRegistrada[]> };
   agendarCita: { ejecutar(solicitud: SolicitudDeCita): Promise<CitaAgendada> };
   limites: {
@@ -46,7 +51,7 @@ interface ConsultaDeHistorial {
 }
 
 export function crearRutasDeLaClienta(dependencias: DependenciasDeLaClienta): Router {
-  const { consultarAgenda, consultarSalon, horario, servicios, citas, agendarCita, limites } = dependencias;
+  const { consultarAgenda, consultarSalon, horario, servicios, logo, citas, agendarCita, limites } = dependencias;
   const rutas = Router();
   // Todo lo de /citas es privado o cambia a cada momento (codigo, citas, horas).
   rutas.use('/citas', sinCache);
@@ -54,6 +59,20 @@ export function crearRutasDeLaClienta(dependencias: DependenciasDeLaClienta): Ro
   // Sin cache: lo que la duena cambia en el panel se ve al recargar.
   rutas.get('/salon', sinCache, async (_peticion, respuesta) => {
     respuesta.json(await consultarSalon.ejecutar());
+  });
+
+  // La imagen del logo. La pagina la pide con ?v=<version> (la que da GET
+  // /salon): esa direccion cambia cuando cambia el logo, asi que el navegador
+  // la puede guardar para siempre. Sin la version correcta, no se guarda.
+  rutas.get('/salon/logo', async (peticion, respuesta) => {
+    const guardado = await logo.obtener();
+    if (!guardado) {
+      throw new NoEncontrado('El salon no tiene logo.');
+    }
+    const esLaVersionActual = peticion.query.v === guardado.actualizadoEn;
+    respuesta.set('Content-Type', guardado.tipo); // el que salio de la firma, no el que dijo el navegador
+    respuesta.set('Cache-Control', esLaVersionActual ? CACHE_DE_UNA_VERSION : 'no-cache');
+    respuesta.send(Buffer.from(guardado.datos));
   });
 
   rutas.get('/servicios', async (_peticion, respuesta) => {

@@ -19,10 +19,10 @@ function salonCon(cambios: Partial<InformacionDelSalonDTO>): Salon {
     tiktok: null,
     ...cambios,
   }
-  return Salon.desdeDTO({ informacion, reservas: null, diasDeAtencion: [], preguntas: [] })
+  return Salon.desdeDTO({ informacion, reservas: null, diasDeAtencion: [], preguntas: [], versionDelLogo: null })
 }
 
-const sinInformacion = Salon.desdeDTO({ informacion: null, reservas: null, diasDeAtencion: [], preguntas: [] })
+const sinInformacion = Salon.desdeDTO({ informacion: null, reservas: null, diasDeAtencion: [], preguntas: [], versionDelLogo: null })
 
 describe('Salon: nuestra esencia', () => {
   it('cada salto de linea que escribio la duena es un parrafo', () => {
@@ -99,7 +99,7 @@ describe('Salon: direccion', () => {
 
 describe('Salon: preguntas frecuentes', () => {
   function salonConPreguntas(preguntas: PreguntaFrecuenteDTO[]): Salon {
-    return Salon.desdeDTO({ informacion: null, reservas: null, diasDeAtencion: [], preguntas })
+    return Salon.desdeDTO({ informacion: null, reservas: null, diasDeAtencion: [], preguntas, versionDelLogo: null })
   }
 
   it('las muestra en el orden que eligio la duena, sin espacios de mas', () => {
@@ -121,5 +121,23 @@ describe('Salon: preguntas frecuentes', () => {
     ])
 
     expect(salon.preguntas).toEqual([])
+  })
+})
+
+describe('Salon: logo', () => {
+  function salonConLogo(versionDelLogo: string | null): Salon {
+    return Salon.desdeDTO({ informacion: null, reservas: null, diasDeAtencion: [], preguntas: [], versionDelLogo })
+  }
+
+  // La version va en la direccion: si la duena sube otro logo, la direccion
+  // cambia y el navegador no muestra el viejo que tenia guardado.
+  it('arma la direccion de la imagen con la version del logo', () => {
+    expect(salonConLogo('2026-11-29T21:00:00.000Z').logo).toBe(
+      '/api/salon/logo?v=2026-11-29T21%3A00%3A00.000Z',
+    )
+  })
+
+  it('sin logo no hay imagen y el encabezado muestra la marca', () => {
+    expect(salonConLogo(null).logo).toBeNull()
   })
 })

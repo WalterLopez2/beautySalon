@@ -13,6 +13,10 @@ function salonCon(esencia: string | null): Salon {
     descripcion: null,
     telefono: null,
     esencia,
+    direccion: null,
+    instagram: null,
+    facebook: null,
+    tiktok: null,
   }
   return Salon.desdeDTO({ informacion, reservas: null, diasDeAtencion: [] })
 }

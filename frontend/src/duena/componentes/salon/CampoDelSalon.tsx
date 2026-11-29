@@ -10,7 +10,7 @@ interface Props {
 }
 
 export function CampoDelSalon({ definicion, valor, deshabilitado, onCambiar }: Props) {
-  const { campo, etiqueta, ayuda, maximo, multilinea } = definicion
+  const { campo, etiqueta, ayuda, maximo, multilinea, prefijo } = definicion
   const id = `salon-${campo}`
   const propiedades = {
     id,
@@ -20,13 +20,24 @@ export function CampoDelSalon({ definicion, valor, deshabilitado, onCambiar }: P
     value: valor,
   }
 
+  const control = multilinea ? (
+    <textarea {...propiedades} onChange={(evento) => onCambiar(evento.target.value)} />
+  ) : (
+    <input {...propiedades} onChange={(evento) => onCambiar(evento.target.value)} />
+  )
+
   return (
     <div className="campo-panel">
       <label htmlFor={id}>{etiqueta}</label>
-      {multilinea ? (
-        <textarea {...propiedades} onChange={(evento) => onCambiar(evento.target.value)} />
+      {prefijo ? (
+        <div className="campo-panel__con-prefijo">
+          <span className="campo-panel__prefijo" aria-hidden="true">
+            {prefijo}
+          </span>
+          {control}
+        </div>
       ) : (
-        <input {...propiedades} onChange={(evento) => onCambiar(evento.target.value)} />
+        control
       )}
       <p id={`${id}-ayuda`} className="campo-panel__ayuda campo-panel__ayuda--con-contador">
         <span>{ayuda}</span>

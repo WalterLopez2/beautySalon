@@ -1,6 +1,14 @@
 // Lo que la duena escribe en "Mi salon". Inmutable, como los otros borradores.
 
 import type { InformacionDelSalonDTO } from '../../../compartido/tipos/api.ts'
+import {
+  LARGO_DE_USUARIO,
+  REDES_SOCIALES,
+  esUsuarioValido,
+  limpiarUsuario,
+  usuarioInvalido,
+  type RedSocial,
+} from '../../../compartido/utils/redesSociales.ts'
 import { TELEFONO_INVALIDO, esTelefonoValido } from '../../../compartido/utils/telefono.ts'
 
 export interface CamposDelSalon {
@@ -10,6 +18,10 @@ export interface CamposDelSalon {
   descripcion: string
   telefono: string
   esencia: string
+  direccion: string
+  instagram: string
+  facebook: string
+  tiktok: string
 }
 
 export interface CampoDeSalon {
@@ -18,11 +30,18 @@ export interface CampoDeSalon {
   ayuda: string
   maximo: number // igual que el backend
   multilinea?: boolean // texto largo: se escribe en un cuadro, no en una linea
+  prefijo?: string // se ve dentro del campo, antes de lo escrito (el @ de las redes)
 }
 
 export interface GrupoDeCamposDelSalon {
   titulo: string
   campos: readonly CampoDeSalon[]
+}
+
+const AYUDA_DE_RED = 'Opcional. Solo tu usuario, sin el enlace.'
+
+function campoDeRed(red: RedSocial, ejemplo: string): CampoDeSalon {
+  return { campo: red, etiqueta: ejemplo, ayuda: AYUDA_DE_RED, maximo: LARGO_DE_USUARIO[red], prefijo: '@' }
 }
 
 // En el orden y los grupos en que se muestran en "Mi salon".
@@ -52,7 +71,18 @@ export const GRUPOS_DEL_SALON: readonly GrupoDeCamposDelSalon[] = [
     titulo: 'Contacto',
     campos: [
       { campo: 'telefono', etiqueta: 'WhatsApp del salon', ayuda: 'Opcional. Es publico: ahi te escriben las clientas.', maximo: 30 },
+      {
+        campo: 'direccion',
+        etiqueta: 'Direccion',
+        ayuda: 'Opcional. Como llegar: colonia, calle y una referencia.',
+        maximo: 200,
+        multilinea: true,
+      },
     ],
+  },
+  {
+    titulo: 'Redes sociales',
+    campos: [campoDeRed('instagram', 'Instagram'), campoDeRed('facebook', 'Facebook'), campoDeRed('tiktok', 'TikTok')],
   },
 ]
 
@@ -83,11 +113,20 @@ export class BorradorDeSalon {
       descripcion: dto?.descripcion ?? '',
       telefono: dto?.telefono ?? '',
       esencia: dto?.esencia ?? '',
+      direccion: dto?.direccion ?? '',
+      instagram: dto?.instagram ?? '',
+      facebook: dto?.facebook ?? '',
+      tiktok: dto?.tiktok ?? '',
     })
   }
 
+  // El @ ya se ve dentro del campo: si la duena tambien lo escribe, se quita.
   con(cambios: Partial<CamposDelSalon>): BorradorDeSalon {
-    return new BorradorDeSalon({ ...this.campos, ...cambios })
+    const campos = { ...this.campos, ...cambios }
+    for (const red of REDES_SOCIALES) {
+      campos[red] = limpiarUsuario(campos[red])
+    }
+    return new BorradorDeSalon(campos)
   }
 
   errores(): string[] {
@@ -99,6 +138,12 @@ export class BorradorDeSalon {
     }
     if (telefono && !esTelefonoValido(telefono)) {
       errores.push(TELEFONO_INVALIDO)
+    }
+    for (const red of REDES_SOCIALES) {
+      const usuario = this.campos[red]
+      if (usuario && !esUsuarioValido(red, usuario)) {
+        errores.push(usuarioInvalido(red))
+      }
     }
     return errores
   }
@@ -114,14 +159,20 @@ export class BorradorDeSalon {
   }
 
   aDTO(): InformacionDelSalonDTO {
-    const { nombre, marca, eslogan, descripcion, telefono, esencia } = this.campos
+    const opcional = (texto: string) => texto.trim() || null
+    const { nombre, marca, eslogan, descripcion, telefono, esencia, direccion, instagram, facebook, tiktok } =
+      this.campos
     return {
       nombre: nombre.trim(),
-      marca: marca.trim() || null,
-      eslogan: eslogan.trim() || null,
-      descripcion: descripcion.trim() || null,
-      telefono: telefono.trim() || null,
-      esencia: esencia.trim() || null,
+      marca: opcional(marca),
+      eslogan: opcional(eslogan),
+      descripcion: opcional(descripcion),
+      telefono: opcional(telefono),
+      esencia: opcional(esencia),
+      direccion: opcional(direccion),
+      instagram: opcional(instagram),
+      facebook: opcional(facebook),
+      tiktok: opcional(tiktok),
     }
   }
 }

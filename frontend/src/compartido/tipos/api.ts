@@ -38,6 +38,11 @@ export interface InformacionDelSalonDTO {
   descripcion: string | null
   telefono: string | null // WhatsApp
   esencia: string | null // "Nuestra esencia"; null = la seccion no se muestra
+  direccion: string | null
+  // Solo el usuario de cada red (sin @ ni enlace); null = no se muestra.
+  instagram: string | null
+  facebook: string | null
+  tiktok: string | null
 }
 
 export interface PlazoDeReservaDTO {

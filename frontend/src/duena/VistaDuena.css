@@ -1091,6 +1091,25 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* El @ de las redes, dentro del campo y antes de lo escrito. */
+.campo-panel__con-prefijo {
+  position: relative;
+}
+
+.campo-panel__prefijo {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  transform: translateY(-50%);
+  color: var(--color-muted);
+  pointer-events: none;
+}
+
+.campo-panel__con-prefijo input {
+  width: 100%;
+  padding-left: 30px;
+}
+
 .acciones-panel__aviso {
   align-self: center;
   margin: 0;

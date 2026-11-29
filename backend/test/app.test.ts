@@ -75,7 +75,14 @@ const repositorioDeBloqueos = {
 const limiteDeAgendar = new LimitadorPorIp({ intentos: 60, ventanaMs: UNA_HORA });
 const limiteDeAgendarPorFecha = new LimitadorPorIp({ intentos: 50, ventanaMs: UNA_HORA });
 const CUPO_POR_CONEXION = 8; // lo que "configuro la duena" en estas pruebas
-const informacionDelSalon = { nombre: 'Salon de prueba', marca: 'PRUEBA', eslogan: null, descripcion: null, telefono: '99991111' };
+const informacionDelSalon = {
+  nombre: 'Salon de prueba',
+  marca: 'PRUEBA',
+  eslogan: null,
+  descripcion: null,
+  telefono: '99991111',
+  esencia: null,
+};
 
 const app = crearApp({
   clienta: {
@@ -632,7 +639,14 @@ describe('Informacion del salon', () => {
   });
 
   it('la duena la cambia desde el panel', async () => {
-    const nueva = { nombre: 'Otro nombre', marca: '', eslogan: 'Otro eslogan', descripcion: '', telefono: '+504 8888-0000' };
+    const nueva = {
+      nombre: 'Otro nombre',
+      marca: '',
+      eslogan: 'Otro eslogan',
+      descripcion: '',
+      telefono: '+504 8888-0000',
+      esencia: '  Empezamos en la sala de la casa.  ',
+    };
 
     const respuesta = await pedir('/panel/salon', conJson('PUT', nueva, tokenNuevo()));
 
@@ -642,10 +656,22 @@ describe('Informacion del salon', () => {
       eslogan: 'Otro eslogan',
       descripcion: null,
       telefono: '88880000',
+      esencia: 'Empezamos en la sala de la casa.',
     });
   });
 
-  it.each([{ nombre: '' }, { nombre: 'a'.repeat(81) }, { nombre: 'Salon', telefono: '123' }])(
+  it('una esencia vacia se guarda como null: la seccion no se muestra', async () => {
+    const respuesta = await pedir('/panel/salon', conJson('PUT', { nombre: 'Salon', esencia: '   ' }, tokenNuevo()));
+
+    expect((await respuesta.json()).esencia).toBeNull();
+  });
+
+  it.each([
+    { nombre: '' },
+    { nombre: 'a'.repeat(81) },
+    { nombre: 'Salon', telefono: '123' },
+    { nombre: 'Salon', esencia: 'a'.repeat(1501) },
+  ])(
     'rechaza %o',
     async (datos) => {
       expect((await pedir('/panel/salon', conJson('PUT', datos, tokenNuevo()))).status).toBe(400);

@@ -53,6 +53,16 @@ export interface PlazoDeReservaDTO {
   diasLibres: string[] // YYYY-MM-DD que la duena cerro completos (sin motivo)
 }
 
+// Lo que la duena escribe de una pregunta frecuente.
+export interface DatosDePreguntaDTO {
+  pregunta: string
+  respuesta: string
+}
+
+export interface PreguntaFrecuenteDTO extends DatosDePreguntaDTO {
+  id: number
+}
+
 export interface SalonDTO {
   informacion: InformacionDelSalonDTO | null // null = la duena todavia no la llena
   reservas: PlazoDeReservaDTO | null // null = no recibe reservas

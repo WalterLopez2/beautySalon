@@ -32,7 +32,7 @@ export default function VistaClienta() {
 
   return (
     <div className="vista-clienta">
-      <Encabezado marca={salon?.marca ?? ''} />
+      <Encabezado marca={salon?.marca ?? ''} logo={salon?.logo ?? null} />
       <Portada salonEnPantalla={salonEnPantalla} />
       <main>
         <SeccionServicios catalogoEnPantalla={catalogoEnPantalla} />

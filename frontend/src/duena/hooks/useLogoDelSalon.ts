@@ -9,7 +9,7 @@ import { contenedorDuena } from '../contenedor.ts'
 import type { CambiarLogo } from '../features/salon/logo/CambiarLogo.ts'
 import type { RepositorioLogo } from '../features/salon/logo/repositorioLogo.ts'
 
-interface LogoEnPantalla {
+export interface LogoEnPantalla {
   version: string | null // null = no hay logo
   cargando: boolean
   error: string | null

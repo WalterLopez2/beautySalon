@@ -5,12 +5,14 @@ import type { ChangeEvent } from 'react'
 import { ListaDeErrores } from '../../../compartido/componentes/ListaDeErrores.tsx'
 import { direccionDelLogo } from '../../../compartido/utils/logo.ts'
 import { TIPOS_DE_IMAGEN } from '../../features/salon/logo/ArchivoDelLogo.ts'
-import { useLogoDelSalon } from '../../hooks/useLogoDelSalon.ts'
+import type { LogoEnPantalla } from '../../hooks/useLogoDelSalon.ts'
 import { EstadoDeConsulta } from '../EstadoDeConsulta.tsx'
 
-export function CampoDelLogo() {
-  const l = useLogoDelSalon()
+interface Props {
+  logo: LogoEnPantalla
+}
 
+export function CampoDelLogo({ logo: l }: Props) {
   function elegir(evento: ChangeEvent<HTMLInputElement>): void {
     const archivo = evento.target.files?.[0]
     evento.target.value = '' // para poder elegir otra vez el mismo archivo

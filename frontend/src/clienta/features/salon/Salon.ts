@@ -10,6 +10,7 @@ import {
   type RedSocial,
 } from '../../../compartido/utils/redesSociales.ts'
 import { PlazoDeReserva } from '../agendamiento/PlazoDeReserva.ts'
+import { direccionDelLogo } from '../../../compartido/utils/logo.ts'
 import { HorarioDeAtencion, type EstadoDelSalon } from './HorarioDeAtencion.ts'
 
 export interface RedDelSalon {
@@ -37,6 +38,7 @@ export class Salon {
   readonly direccion: string
   readonly redes: readonly RedDelSalon[] // solo las que la duena lleno
   readonly preguntas: readonly PreguntaDelSalon[] // vacia = la seccion no se muestra
+  readonly logo: string | null // direccion de la imagen; null = se muestra la marca en texto
   // null = no recibe reservas en linea.
   readonly plazo: PlazoDeReserva | null
   readonly horario: HorarioDeAtencion
@@ -49,6 +51,7 @@ export class Salon {
     horario: HorarioDeAtencion,
     ahora: string | null,
     preguntas: readonly PreguntaFrecuenteDTO[],
+    versionDelLogo: string | null,
   ) {
     this.nombre = informacion?.nombre ?? ''
     this.marca = informacion?.marca ?? this.nombre
@@ -59,18 +62,20 @@ export class Salon {
     this.direccion = informacion?.direccion?.trim() ?? ''
     this.redes = redesDe(informacion)
     this.preguntas = preguntasConTexto(preguntas)
+    this.logo = versionDelLogo && direccionDelLogo(versionDelLogo)
     this.plazo = plazo
     this.horario = horario
     this.ahora = ahora
   }
 
-  static desdeDTO({ informacion, reservas, diasDeAtencion, preguntas }: SalonDTO): Salon {
+  static desdeDTO({ informacion, reservas, diasDeAtencion, preguntas, versionDelLogo }: SalonDTO): Salon {
     return new Salon(
       informacion,
       reservas && PlazoDeReserva.desdeDTO(reservas),
       HorarioDeAtencion.desdeDTO(diasDeAtencion),
       reservas?.ahora ?? null,
       preguntas,
+      versionDelLogo,
     )
   }
 

@@ -211,14 +211,14 @@ Ninguna prueba necesita PostgreSQL ni el backend encendido: usan dobles de prueb
 ```
                  ▲   2 E2E (Playwright, en escritorio y celular)
                 ▲▲▲   8 de componentes (Testing Library + jsdom)
-             ▲▲▲▲▲▲▲   139 de integración de la API (rutas HTTP reales)
-      ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲   269 unitarias (205 del backend + 64 del frontend)
+             ▲▲▲▲▲▲▲   197 de integración de la API (rutas HTTP reales)
+      ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲   374 unitarias (254 del backend + 120 del frontend)
 ```
 
 | Tipo | Dónde | Qué prueba |
 |---|---|---|
-| Unitarias | `backend/test/`, `frontend/test/` | Reglas del negocio: horarios, cruces de citas, estados, plazo, calendario, ingresos, validaciones |
-| Integración | `backend/test/app.test.ts` | Cada ruta de la API con sus permisos, errores y encabezados de seguridad |
+| Unitarias | `backend/test/`, `frontend/test/` | Reglas del negocio: horarios, cruces de citas, estados, plazo, calendario, ingresos, validaciones, redes sociales, orden de las preguntas, firma de los archivos y medidas del logo |
+| Integración | `backend/test/app.test.ts` | Cada ruta de la API con sus permisos, errores y encabezados de seguridad; también que ninguna ruta del panel responda sin sesión ni exista fuera de `/panel` |
 | Componentes | `frontend/test/**/*.test.tsx` | Qué pantalla ve la dueña según su sesión; qué días puede tocar la clienta en el calendario |
 | E2E | `frontend/e2e/` | Una clienta reserva de principio a fin y recibe su código |
 
@@ -229,7 +229,7 @@ Cada prueba sigue **Arrange / Act / Assert** (preparar, ejecutar, comprobar).
 | Doble | Ejemplo |
 |---|---|
 | **Stub** (devuelve datos fijos) | `fetch` en `VistaDuena.test.tsx`; el reloj fijo en `ConsultarSalon.test.ts` |
-| **Spy** (registra cómo lo llamaron) | `alElegir = vi.fn()` en `SelectorDeFechaDeCita.test.tsx` |
+| **Spy** (registra cómo lo llamaron) | `alElegir = vi.fn()` en `SelectorDeFechaDeCita.test.tsx`; la base de datos en `repositorioPreguntas.test.ts`, que comprueba que los textos van como parámetros y no pegados al SQL |
 | **Stub + spy** | El repositorio de bloqueos en `ConsultarSalon.test.ts`: devuelve bloqueos y comprueba que se consultó solo el plazo |
 | **Fake** (implementación simple que funciona) | Repositorios en memoria en `app.test.ts`; la API falsa con `page.route` en la prueba E2E |
 
@@ -238,6 +238,22 @@ Los datos de prueba del frontend se arman con un **Test Data Builder** (`test/co
 ### TDD
 
 Los días libres en el calendario se hicieron con **Red → Green → Refactor** ([PR #2](https://github.com/WalterLopez2/beautySalon/pull/2)): primero las pruebas fallando, después el código mínimo y al final la limpieza, con un commit por paso.
+
+Cada funcionalidad del backend que vino después siguió el mismo orden, y se ve en el historial como un commit `test:` (🔴) seguido de uno `feat:` (🟢):
+
+| Funcionalidad | PR | Lo que las pruebas exigieron antes del código |
+|---|---|---|
+| Nuestra esencia | [#5](https://github.com/WalterLopez2/beautySalon/pull/5) | Máximo 1500 letras; vacía se guarda como `null` |
+| Dirección y redes | [#6](https://github.com/WalterLopez2/beautySalon/pull/6) | Quitar el `@`; rechazar enlaces y `javascript:` |
+| Preguntas frecuentes | [#7](https://github.com/WalterLopez2/beautySalon/pull/7) | Máximo 30; un orden incompleto no se guarda |
+| Logo | [#8](https://github.com/WalterLopez2/beautySalon/pull/8) | Reconocer el tipo por su firma; rechazar SVG, HTML disfrazado y más de 300 KB |
+
+### ¿Las pruebas detectan errores de verdad?
+
+Después de cada 🟢 se rompe el código a propósito (un `>=` por `>`, una condición borrada) y se comprueba que alguna prueba falle. Si ninguna falla, puede pasar una de dos cosas:
+
+- **Falta una prueba:** se agrega.
+- **La línea sobraba:** es un *mutante equivalente*, un cambio que no altera el resultado. Pasó en `validarOrden` (`backend/src/compartido/dominio/preguntasFrecuentes.ts`): revisar que no hubiera preguntas repetidas no hacía falta, porque si las dos listas tienen el mismo largo y están todas las preguntas, no puede sobrar ni repetirse ninguna. Se borró esa línea y el código quedó más simple.
 
 ### Por qué importa: el caso Knight Capital
 

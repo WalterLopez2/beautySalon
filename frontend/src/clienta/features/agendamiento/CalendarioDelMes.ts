@@ -14,7 +14,7 @@ import {
 import type { HorarioDeAtencion } from '../salon/HorarioDeAtencion.ts'
 import type { PlazoDeReserva } from './PlazoDeReserva.ts'
 
-export type MotivoNoDisponible = 'pasado' | 'cerrado' | 'fuera-de-plazo'
+export type MotivoNoDisponible = 'pasado' | 'cerrado' | 'dia-libre' | 'fuera-de-plazo'
 
 export interface DiaDelCalendario {
   fecha: string // YYYY-MM-DD
@@ -76,6 +76,7 @@ export class CalendarioDelMes {
     if (fecha < this.plazo.primeraFecha) return 'pasado'
     if (fecha > this.plazo.ultimaFecha) return 'fuera-de-plazo'
     if (!this.horario.abreEl(fecha)) return 'cerrado'
+    if (this.plazo.esDiaLibre(fecha)) return 'dia-libre'
     return null
   }
 }

@@ -44,6 +44,7 @@ export interface PlazoDeReservaDTO {
   ahora: string // HH:MM en la zona del salon
   ultimaFecha: string
   horasParaConfirmar: number
+  diasLibres: string[] // YYYY-MM-DD que la duena cerro completos (sin motivo)
 }
 
 export interface SalonDTO {

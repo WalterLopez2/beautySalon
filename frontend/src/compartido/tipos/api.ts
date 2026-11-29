@@ -68,6 +68,12 @@ export interface SalonDTO {
   reservas: PlazoDeReservaDTO | null // null = no recibe reservas
   diasDeAtencion: DiaDeAtencionDTO[] // solo los que abre; vacio = sin horario
   preguntas: PreguntaFrecuenteDTO[] // en el orden de la duena; vacio = la seccion no se muestra
+  versionDelLogo: string | null // cuando cambio el logo; null = no hay logo
+}
+
+// Respuesta de GET, PUT y DELETE /panel/salon/logo.
+export interface EstadoDelLogoDTO {
+  actualizadoEn: string | null // null = no hay logo
 }
 
 export interface CitaDTO {

@@ -19,10 +19,10 @@ function salonCon(cambios: Partial<InformacionDelSalonDTO>): Salon {
     tiktok: null,
     ...cambios,
   }
-  return Salon.desdeDTO({ informacion, reservas: null, diasDeAtencion: [], preguntas: [] })
+  return Salon.desdeDTO({ informacion, reservas: null, diasDeAtencion: [], preguntas: [], versionDelLogo: null })
 }
 
-const sinInformacion = Salon.desdeDTO({ informacion: null, reservas: null, diasDeAtencion: [], preguntas: [] })
+const sinInformacion = Salon.desdeDTO({ informacion: null, reservas: null, diasDeAtencion: [], preguntas: [], versionDelLogo: null })
 
 describe('Salon: nuestra esencia', () => {
   it('cada salto de linea que escribio la duena es un parrafo', () => {
@@ -99,7 +99,7 @@ describe('Salon: direccion', () => {
 
 describe('Salon: preguntas frecuentes', () => {
   function salonConPreguntas(preguntas: PreguntaFrecuenteDTO[]): Salon {
-    return Salon.desdeDTO({ informacion: null, reservas: null, diasDeAtencion: [], preguntas })
+    return Salon.desdeDTO({ informacion: null, reservas: null, diasDeAtencion: [], preguntas, versionDelLogo: null })
   }
 
   it('las muestra en el orden que eligio la duena, sin espacios de mas', () => {

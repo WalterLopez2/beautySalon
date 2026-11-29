@@ -1124,6 +1124,84 @@
   align-items: start;
 }
 
+.mi-salon__columna {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* ----- Logo: la imagen actual a la izquierda y las acciones a la derecha ----- */
+
+.logo-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 20px;
+}
+
+/* Fondo a cuadros suaves: deja ver si el logo tiene transparencia. */
+.logo-panel__marco {
+  display: grid;
+  place-items: center;
+  width: 120px;
+  height: 120px;
+  flex-shrink: 0;
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  padding: 10px;
+  background: repeating-conic-gradient(var(--color-sand) 0% 25%, var(--color-surface) 0% 50%) 50% / 16px 16px;
+}
+
+.logo-panel__imagen {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.logo-panel__vacio {
+  color: var(--color-muted);
+  font-size: 14px;
+}
+
+.logo-panel__acciones {
+  display: grid;
+  gap: 10px;
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+/* La etiqueta se ve como boton; el input de archivo queda oculto pero usable. */
+.boton-archivo {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  border: 1px solid var(--color-gold);
+  border-radius: 999px;
+  padding: 0 20px;
+  background: var(--color-gold);
+  color: var(--color-on-gold);
+  cursor: pointer;
+}
+
+.boton-archivo:focus-within {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 3px;
+}
+
+.boton-archivo--deshabilitado {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.boton-archivo__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
 .mi-salon__formulario {
   gap: 16px;
   justify-items: stretch;

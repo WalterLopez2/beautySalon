@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { Consultor } from '../../src/compartido/baseDeDatos/baseDeDatos';
 import type { InformacionDelSalon } from '../../src/compartido/dominio/informacionDelSalon';
 import { RepositorioSalon } from '../../src/compartido/salon/repositorioSalon';
 
@@ -15,7 +16,7 @@ const informacion: InformacionDelSalon = {
 // y un spy (vi.fn) que registra el SQL y los parametros que recibio.
 function crearBaseDeDatos() {
   const query = vi.fn(async (_sql: string, _parametros?: unknown[]) => ({ rows: [informacion], rowCount: 1 }));
-  return { baseDeDatos: { query }, query };
+  return { baseDeDatos: { query } as Consultor, query };
 }
 
 describe('RepositorioSalon', () => {

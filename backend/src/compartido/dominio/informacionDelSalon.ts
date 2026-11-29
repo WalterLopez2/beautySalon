@@ -10,6 +10,7 @@ export interface InformacionDelSalon {
   eslogan: string | null;
   descripcion: string | null;
   telefono: string | null; // WhatsApp al que escriben las clientas
+  esencia: string | null; // "Nuestra esencia": quienes son, en sus palabras
 }
 
 export function prepararInformacion(informacion: InformacionDelSalon): InformacionDelSalon {

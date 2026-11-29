@@ -8,6 +8,7 @@ const informacion: InformacionDelSalon = {
   eslogan: null,
   descripcion: null,
   telefono: '+504 9999-0000',
+  esencia: null,
 };
 
 describe('informacion del salon', () => {

@@ -108,6 +108,7 @@ function leerInformacion(cuerpo: unknown): InformacionDelSalon {
     eslogan: () => leerTextoOpcional(datos.eslogan, 'eslogan', LARGO_MAXIMO.eslogan),
     descripcion: () => leerTextoOpcional(datos.descripcion, 'descripcion', LARGO_MAXIMO.descripcionDelSalon),
     telefono: () => leerTextoOpcional(datos.telefono, 'telefono', LARGO_MAXIMO.telefono),
+    esencia: () => leerTextoOpcional(datos.esencia, 'esencia', LARGO_MAXIMO.esencia),
   });
 }
 

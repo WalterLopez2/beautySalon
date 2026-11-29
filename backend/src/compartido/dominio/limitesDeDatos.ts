@@ -15,6 +15,7 @@ export const LARGO_MAXIMO = {
   marca: 24,
   eslogan: 120,
   descripcionDelSalon: 300,
+  esencia: 1500,
 } as const;
 
 export const ENTERO_MAXIMO = 2_147_483_647; // INTEGER de PostgreSQL

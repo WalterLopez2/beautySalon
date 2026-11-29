@@ -23,13 +23,19 @@ Una aplicación web con dos vistas:
 - Calendario del mes que apaga los días cerrados, los días libres de la dueña y los que están fuera del plazo
 - Avisos de carga, error (con reintento) y salón cerrado, y página adaptada a celular
 - "Mis citas" con teléfono + código de consulta (cada cita tiene su propio código)
+- Logo del salón en el encabezado (si la dueña no sube uno, sale el nombre corto)
+- "Nuestra esencia": quiénes son, contado por la dueña
+- Preguntas frecuentes en un acordeón que funciona también con el teclado
+- Pie con WhatsApp, dirección con enlace a Google Maps y los íconos de Instagram, Facebook y TikTok
+- Cada sección opcional aparece solo si la dueña la llenó
 
 **Para la dueña**
 - Agenda del día: confirmar, cancelar y marcar citas como atendidas
 - Estados de cita: pendiente → confirmada → atendida (o cancelada). Una pendiente que no se confirma en el plazo que define la dueña queda vencida y libera su hora
 - Lista de solicitudes por confirmar de todos los días, con aviso de teléfono sin verificar
 - Catálogo de servicios: crear, editar y pausar
-- Mi salón: nombre, nombre corto, eslogan, descripción y WhatsApp de la página pública
+- Mi salón: logo, nombre, nombre corto, eslogan, descripción, "Nuestra esencia", WhatsApp, dirección y redes sociales, con una vista previa de la página
+- Preguntas frecuentes: agregar, editar, borrar y ordenar (subir y bajar)
 - Horario semanal, intervalo entre turnos, zona horaria y reglas de reserva: máximo de citas por clienta, días de anticipación, horas para confirmar y citas por conexión al día
 - Días libres y horas bloqueadas, con aviso de las citas afectadas
 - Historial por clienta y resumen de ingresos por día y por semana
@@ -42,9 +48,9 @@ Una aplicación web con dos vistas:
 |---|---|
 | Backend (API, reglas, seguridad, base de datos) | ✅ Completo y probado |
 | Frontend: lógica de las dos vistas (dominio, casos de uso, hooks) | ✅ Listo y probado |
-| Página de la clienta (portada, carta, calendario, horario, modo oscuro) | ✅ Lista |
-| Panel: login, agenda, clientas, servicios, horario y días libres | ✅ Listo |
-| Panel: ingresos y Mi salón | 🚧 Funcionan, falta el diseño |
+| Página de la clienta (portada, carta, calendario, horario, esencia, preguntas, logo, pie con contacto y redes, modo oscuro) | ✅ Lista |
+| Panel: login, agenda, clientas, servicios, horario, días libres, ingresos, Mi salón y preguntas | ✅ Listo |
+| Panel: pantalla de inicio y cita agendada a mano | 🚧 Próximo |
 | Pruebas automáticas (unitarias, integración, componentes y E2E) | ✅ En el CI |
 
 ## Seguridad
@@ -57,7 +63,24 @@ Una aplicación web con dos vistas:
 - Dos clientas no pueden tomar la misma hora: agendar es una transacción con el día bloqueado y, además, la base rechaza citas que se crucen.
 - Un teléfono es una sola clienta (8 dígitos de Honduras, con o sin +504) y su máximo de citas se respeta también con peticiones simultáneas.
 - Encabezados de seguridad en todas las respuestas y sin caché en el panel ni en las citas.
+- De las redes sociales se guarda **solo el usuario**, nunca un enlace: la página arma el enlace con el dominio fijo de cada red (`instagram.com`, `facebook.com`, `tiktok.com`). Así nadie puede mandar a las clientas a un sitio falso ni guardar un `javascript:`. La regla (letras, números, punto y guion bajo) se revisa en la API, otra vez en la base con un `CHECK` y una tercera vez en la página.
+- El orden de las preguntas frecuentes se guarda en una sola sentencia SQL y solo si trae exactamente las mismas preguntas: nunca queda a medias ni con una pregunta perdida.
 - La página compilada trae una `Content-Security-Policy` estricta: solo carga scripts, estilos e imágenes del propio sitio y solo habla con su API. Dificulta que un script inyectado se ejecute o mande datos a otro servidor, pero es una capa más, no una garantía. Se arma en `frontend/seguridad/politicaDeContenido.ts`.
+
+### Recibir archivos: el logo
+
+Recibir archivos de afuera es una de las puertas más usadas para atacar una aplicación. El logo es el único archivo que entra, y pasa por estas capas:
+
+| Riesgo | Protección |
+|---|---|
+| Un SVG con JavaScript adentro | Solo PNG, JPEG o WebP; nunca SVG |
+| Un archivo disfrazado (un `.html` renombrado a `.png`) | El tipo sale de los primeros bytes del archivo (su firma), no del nombre ni de lo que diga el navegador (`backend/src/compartido/dominio/logoDelSalon.ts`) |
+| Datos ocultos en una foto (la ubicación GPS, el modelo del celular) | El panel redibuja la imagen en un lienzo y sube solo el dibujo: máximo 512 px, en WebP |
+| Archivos enormes | Máximo 300 KB: la API corta con 413 antes de juntar el archivo, y la base lo vuelve a revisar con un `CHECK` |
+| Que el navegador "adivine" otro tipo | Se sirve con el tipo que salió de la firma, `nosniff` y la CSP `default-src 'none'` de la API |
+| Cambiar el logo sin sesión | Subir y quitar viven dentro de `/panel`; solo ver la imagen es público |
+
+La imagen está en su propia tabla: `GET /salon` solo dice qué versión hay, y el navegador pide la imagen aparte, con la versión en la dirección (`/api/salon/logo?v=...`). Así cada versión se guarda en caché para siempre sin mostrar nunca una vieja.
 
 ## Tecnologías
 

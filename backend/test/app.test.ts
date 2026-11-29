@@ -9,6 +9,7 @@ import { ConsultarAgendaDelDia } from '../src/clienta/ConsultarAgendaDelDia';
 import type { CitaRegistrada } from '../src/compartido/citas/repositorioCitas';
 import { Cliente } from '../src/compartido/clientes/repositorioClientes';
 import type { Bloqueo } from '../src/compartido/dominio/bloqueos';
+import type { LogoDelSalon } from '../src/compartido/dominio/logoDelSalon';
 import { Conflicto, NoAutorizado } from '../src/compartido/errores';
 import { hashDeCodigo } from '../src/compartido/seguridad/codigosDeConsulta';
 import { LimitadorPorIp } from '../src/compartido/seguridad/LimitadorPorIp';
@@ -66,7 +67,7 @@ const bloqueosDelSalon: Bloqueo[] = [
 ];
 // El logo que "guardo" la duena; las pruebas del logo lo cambian en orden.
 const VERSION_DEL_LOGO = '2026-11-29T21:00:00.000Z';
-let logoGuardado: { tipo: string; datos: Buffer; actualizadoEn: string } | null = null;
+let logoGuardado: LogoDelSalon | null = null;
 const FIRMA_PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
 const preguntaDelSalon = { id: 3, pregunta: 'Aceptan tarjeta?', respuesta: 'Si, todas.' };
@@ -854,7 +855,7 @@ describe('Logo del salon', () => {
     return pedir('/panel/salon/logo', {
       method: 'PUT',
       headers: { 'Content-Type': tipo, Cookie: `sesionDuena=${tokenNuevo()}`, ...DEL_FRONTEND },
-      body: bytes,
+      body: new Uint8Array(bytes), // copia con su propio ArrayBuffer, como pide fetch
     });
   }
 

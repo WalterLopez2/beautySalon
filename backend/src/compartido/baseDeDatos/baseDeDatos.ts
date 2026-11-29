@@ -4,8 +4,9 @@
 
 import type { Pool, PoolClient } from 'pg';
 
-// Una lista de numeros viaja como arreglo de PostgreSQL (`$1::int[]`).
-export type ValorSQL = string | number | boolean | null | readonly number[];
+// Una lista de numeros viaja como arreglo de PostgreSQL (`$1::int[]`) y los
+// bytes de un archivo, como BYTEA.
+export type ValorSQL = string | number | boolean | null | readonly number[] | Uint8Array;
 
 export interface ResultadoConsulta<Fila> {
   rows: Fila[];

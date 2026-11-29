@@ -1,12 +1,18 @@
 // Rutas con las que la duena administra su salon: informacion publica,
 // catalogo de servicios y horario con sus reglas. Se montan bajo /panel, ya protegidas por la sesion.
 
-import { Router } from 'express';
+import express, { Router } from 'express';
 import type { HorarioSemanal } from '../../compartido/dominio/horario';
 import { aHorarioDeUnDia } from '../../compartido/dominio/horario';
 import { prepararInformacion, type InformacionDelSalon } from '../../compartido/dominio/informacionDelSalon';
 import { DURACION_MAXIMA, LARGO_MAXIMO } from '../../compartido/dominio/limitesDeDatos';
-import { NoEncontrado } from '../../compartido/errores';
+import {
+  prepararLogo,
+  TAMANO_MAXIMO_DEL_LOGO,
+  TIPOS_DE_LOGO,
+  type DatosDelLogo,
+} from '../../compartido/dominio/logoDelSalon';
+import { DatosInvalidos, NoEncontrado } from '../../compartido/errores';
 import {
   leerBooleano,
   leerCampos,
@@ -35,7 +41,17 @@ export interface DependenciasDeConfiguracion {
     guardar(informacion: InformacionDelSalon): Promise<InformacionDelSalon>;
   };
   guardarHorario: { ejecutar(horario: HorarioSemanal): Promise<HorarioSemanal> };
+  logo: {
+    version(): Promise<string | null>;
+    guardar(logo: DatosDelLogo): Promise<string>;
+    eliminar(): Promise<void>;
+  };
 }
+
+// Solo esta ruta lee bytes: la imagen llega tal cual, con su tipo en
+// Content-Type. Cualquier otro tipo (un SVG, un JSON) no se lee y se rechaza.
+// Pasar el tope responde 413 antes de juntar el archivo entero.
+const leerImagen = express.raw({ type: [...TIPOS_DE_LOGO], limit: TAMANO_MAXIMO_DEL_LOGO });
 
 const SERVICIO_INEXISTENTE = 'El servicio no existe.';
 
@@ -44,6 +60,7 @@ export function crearRutasDeConfiguracion({
   horario,
   salon,
   guardarHorario,
+  logo,
 }: DependenciasDeConfiguracion): Router {
   const rutas = Router();
 
@@ -55,6 +72,24 @@ export function crearRutasDeConfiguracion({
 
   rutas.put('/salon', async (peticion, respuesta) => {
     respuesta.json(await salon.guardar(prepararInformacion(leerInformacion(peticion.body))));
+  });
+
+  // ----- Logo del salon (la imagen la sirve la ruta publica GET /salon/logo) -----
+
+  rutas.get('/salon/logo', async (_peticion, respuesta) => {
+    respuesta.json({ actualizadoEn: await logo.version() });
+  });
+
+  rutas.put('/salon/logo', leerImagen, async (peticion, respuesta) => {
+    if (!Buffer.isBuffer(peticion.body)) {
+      throw new DatosInvalidos(['Sube una imagen PNG, JPEG o WebP.']);
+    }
+    respuesta.json({ actualizadoEn: await logo.guardar(prepararLogo(peticion.body)) });
+  });
+
+  rutas.delete('/salon/logo', async (_peticion, respuesta) => {
+    await logo.eliminar();
+    respuesta.json({ actualizadoEn: null });
   });
 
   // ----- Catalogo de servicios -----

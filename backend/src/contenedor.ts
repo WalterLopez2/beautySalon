@@ -13,6 +13,7 @@ import { VencerCitasPendientes } from './compartido/citas/VencerCitasPendientes'
 import { RepositorioClientes } from './compartido/clientes/repositorioClientes';
 import { RepositorioHorario } from './compartido/horario/repositorioHorario';
 import { RepositorioPreguntas } from './compartido/preguntas/repositorioPreguntas';
+import { RepositorioLogo } from './compartido/salon/repositorioLogo';
 import { RepositorioSalon } from './compartido/salon/repositorioSalon';
 import { LimitadorPorIp } from './compartido/seguridad/LimitadorPorIp';
 import { LIMITES } from './compartido/seguridad/limites';
@@ -43,6 +44,7 @@ export function crearDependencias(baseDeDatos: BaseDeDatos, configuracion: Confi
   const clientes = new RepositorioClientes(baseDeDatos);
   const salon = new RepositorioSalon(baseDeDatos);
   const preguntas = new RepositorioPreguntas(baseDeDatos);
+  const logo = new RepositorioLogo(baseDeDatos);
   const usuarias = new RepositorioUsuarias(baseDeDatos);
   const tokens = new EmisorDeTokens(configuracion.secretoDeTokens, configuracion.duracionDeSesionMs);
 
@@ -66,9 +68,10 @@ export function crearDependencias(baseDeDatos: BaseDeDatos, configuracion: Confi
   return {
     clienta: {
       consultarAgenda: new ConsultarAgendaDelDia({ horario, bloqueos, citas }),
-      consultarSalon: new ConsultarSalon({ salon, horario, bloqueos, preguntas }),
+      consultarSalon: new ConsultarSalon({ salon, horario, bloqueos, preguntas, logo }),
       horario,
       servicios,
+      logo,
       citas,
       agendarCita,
       limites: {
@@ -91,7 +94,7 @@ export function crearDependencias(baseDeDatos: BaseDeDatos, configuracion: Confi
       cambiarEstadoDeCita: new CambiarEstadoDeCita(citas),
       citas,
       clientes,
-      configuracion: { servicios, horario, salon, guardarHorario },
+      configuracion: { servicios, horario, salon, guardarHorario, logo },
       bloqueos: { bloqueos, crearBloqueo: new CrearBloqueo({ bloqueos, citas }) },
       preguntas: {
         preguntas,

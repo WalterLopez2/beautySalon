@@ -32,6 +32,9 @@ export interface SalonPublico {
   diasDeAtencion: DiaDeAtencionPublico[];
   // En el orden de la duena. Vacio = la seccion no se muestra.
   preguntas: PreguntaFrecuente[];
+  // Cuando cambio el logo (la imagen se pide aparte, a GET /salon/logo?v=...).
+  // null = no hay logo.
+  versionDelLogo: string | null;
 }
 
 export interface FuentesDelSalon {
@@ -39,6 +42,7 @@ export interface FuentesDelSalon {
   horario: { obtenerSemanal(): Promise<HorarioSemanal | null> };
   bloqueos: { entre(desde: string, hasta: string): Promise<Bloqueo[]> };
   preguntas: { listar(): Promise<PreguntaFrecuente[]> };
+  logo: { version(): Promise<string | null> };
 }
 
 export class ConsultarSalon {
@@ -51,13 +55,14 @@ export class ConsultarSalon {
   }
 
   async ejecutar(): Promise<SalonPublico> {
-    const { salon, horario, preguntas } = this.fuentes;
-    const [informacion, semanal, preguntasFrecuentes] = await Promise.all([
+    const { salon, horario, preguntas, logo } = this.fuentes;
+    const [informacion, semanal, preguntasFrecuentes, versionDelLogo] = await Promise.all([
       salon.obtener(),
       horario.obtenerSemanal(),
       preguntas.listar(),
+      logo.version(),
     ]);
-    const publico = { informacion, preguntas: preguntasFrecuentes };
+    const publico = { informacion, preguntas: preguntasFrecuentes, versionDelLogo };
     if (!semanal || semanal.dias.length === 0) return { ...publico, reservas: null, diasDeAtencion: [] };
 
     const { zonaHoraria, diasDeAnticipacion, horasParaConfirmar } = semanal.configuracion;

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ConsultarSalon } from '../../src/clienta/ConsultarSalon';
 import type { Bloqueo } from '../../src/compartido/dominio/bloqueos';
 import type { ConfiguracionDelSalon, HorarioDeUnDia } from '../../src/compartido/dominio/horario';
+import type { PreguntaFrecuente } from '../../src/compartido/dominio/preguntasFrecuentes';
 
 const configuracion: ConfiguracionDelSalon = {
   zonaHoraria: 'America/Tegucigalpa',
@@ -14,6 +15,10 @@ const configuracion: ConfiguracionDelSalon = {
 const lunes: HorarioDeUnDia = { diaSemana: 1, aperturaMin: 540, cierreMin: 1080 };
 // 04:30 UTC del 23 = 22:30 del 22 en Honduras. El plazo va del 22-11 al 02-12.
 const reloj = () => new Date('2026-11-23T04:30:00Z');
+const preguntasDelSalon: PreguntaFrecuente[] = [
+  { id: 2, pregunta: 'Atienden sin cita?', respuesta: 'Si, si hay espacio.' },
+  { id: 1, pregunta: 'Aceptan tarjeta?', respuesta: 'Si, todas.' },
+];
 
 // Doble de prueba del repositorio de bloqueos: stub (devuelve los bloqueos
 // fijos que le damos) y spy a la vez (vi.fn registra con que rango se llamo).
@@ -26,7 +31,12 @@ function consultar(
   bloqueos = repositorioDeBloqueos(),
 ) {
   const caso = new ConsultarSalon(
-    { salon: { obtener: async () => null }, horario: { obtenerSemanal: async () => semanal }, bloqueos },
+    {
+      salon: { obtener: async () => null },
+      horario: { obtenerSemanal: async () => semanal },
+      bloqueos,
+      preguntas: { listar: async () => preguntasDelSalon },
+    },
     reloj,
   );
   return caso.ejecutar();
@@ -52,6 +62,14 @@ describe('ConsultarSalon', () => {
     const salon = await consultar(null);
     expect(salon.reservas).toBeNull();
     expect(salon.diasDeAtencion).toEqual([]);
+  });
+
+  it('entrega las preguntas frecuentes en el orden de la duena', async () => {
+    expect((await consultar({ configuracion, dias: [lunes] })).preguntas).toEqual(preguntasDelSalon);
+  });
+
+  it('las preguntas salen aunque el salon todavia no tenga horario', async () => {
+    expect((await consultar(null)).preguntas).toEqual(preguntasDelSalon);
   });
 
   it('sin ningun dia abierto no recibe reservas', async () => {

@@ -6,6 +6,7 @@ import { minutosAHora } from '../compartido/dominio/citas';
 import { sumarDias } from '../compartido/dominio/fechas';
 import { momentoEn, type HorarioDeUnDia, type HorarioSemanal } from '../compartido/dominio/horario';
 import type { InformacionDelSalon } from '../compartido/dominio/informacionDelSalon';
+import type { PreguntaFrecuente } from '../compartido/dominio/preguntasFrecuentes';
 
 // Un dia en que el salon abre, con sus horas. Es informacion publica: la
 // misma que la duena pondria en la puerta del local.
@@ -29,12 +30,15 @@ export interface SalonPublico {
   } | null;
   // Solo los dias que abre, de lunes a domingo. Vacio = sin horario.
   diasDeAtencion: DiaDeAtencionPublico[];
+  // En el orden de la duena. Vacio = la seccion no se muestra.
+  preguntas: PreguntaFrecuente[];
 }
 
 export interface FuentesDelSalon {
   salon: { obtener(): Promise<InformacionDelSalon | null> };
   horario: { obtenerSemanal(): Promise<HorarioSemanal | null> };
   bloqueos: { entre(desde: string, hasta: string): Promise<Bloqueo[]> };
+  preguntas: { listar(): Promise<PreguntaFrecuente[]> };
 }
 
 export class ConsultarSalon {
@@ -47,16 +51,21 @@ export class ConsultarSalon {
   }
 
   async ejecutar(): Promise<SalonPublico> {
-    const { salon, horario } = this.fuentes;
-    const [informacion, semanal] = await Promise.all([salon.obtener(), horario.obtenerSemanal()]);
-    if (!semanal || semanal.dias.length === 0) return { informacion, reservas: null, diasDeAtencion: [] };
+    const { salon, horario, preguntas } = this.fuentes;
+    const [informacion, semanal, preguntasFrecuentes] = await Promise.all([
+      salon.obtener(),
+      horario.obtenerSemanal(),
+      preguntas.listar(),
+    ]);
+    const publico = { informacion, preguntas: preguntasFrecuentes };
+    if (!semanal || semanal.dias.length === 0) return { ...publico, reservas: null, diasDeAtencion: [] };
 
     const { zonaHoraria, diasDeAnticipacion, horasParaConfirmar } = semanal.configuracion;
     const { fecha: hoy, minuto } = momentoEn(zonaHoraria, this.reloj());
     const ultimaFecha = sumarDias(hoy, diasDeAnticipacion);
     const bloqueos = await this.fuentes.bloqueos.entre(hoy, ultimaFecha);
     return {
-      informacion,
+      ...publico,
       reservas: {
         hoy,
         ahora: minutosAHora(minuto),

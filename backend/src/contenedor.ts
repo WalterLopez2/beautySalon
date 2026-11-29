@@ -12,6 +12,7 @@ import { RepositorioCitas } from './compartido/citas/repositorioCitas';
 import { VencerCitasPendientes } from './compartido/citas/VencerCitasPendientes';
 import { RepositorioClientes } from './compartido/clientes/repositorioClientes';
 import { RepositorioHorario } from './compartido/horario/repositorioHorario';
+import { RepositorioPreguntas } from './compartido/preguntas/repositorioPreguntas';
 import { RepositorioSalon } from './compartido/salon/repositorioSalon';
 import { LimitadorPorIp } from './compartido/seguridad/LimitadorPorIp';
 import { LIMITES } from './compartido/seguridad/limites';
@@ -24,6 +25,8 @@ import { CerrarSesion, VerificarSesion } from './duena/autenticacion/VerificarSe
 import { CambiarEstadoDeCita } from './duena/CambiarEstadoDeCita';
 import { CrearBloqueo } from './duena/configuracion/CrearBloqueo';
 import { GuardarHorario } from './duena/configuracion/GuardarHorario';
+import { CrearPregunta } from './duena/preguntas/CrearPregunta';
+import { OrdenarPreguntas } from './duena/preguntas/OrdenarPreguntas';
 
 export function crearVencimientoDeCitas(baseDeDatos: BaseDeDatos): VencerCitasPendientes {
   return new VencerCitasPendientes({
@@ -39,6 +42,7 @@ export function crearDependencias(baseDeDatos: BaseDeDatos, configuracion: Confi
   const citas = new RepositorioCitas(baseDeDatos);
   const clientes = new RepositorioClientes(baseDeDatos);
   const salon = new RepositorioSalon(baseDeDatos);
+  const preguntas = new RepositorioPreguntas(baseDeDatos);
   const usuarias = new RepositorioUsuarias(baseDeDatos);
   const tokens = new EmisorDeTokens(configuracion.secretoDeTokens, configuracion.duracionDeSesionMs);
 
@@ -62,7 +66,7 @@ export function crearDependencias(baseDeDatos: BaseDeDatos, configuracion: Confi
   return {
     clienta: {
       consultarAgenda: new ConsultarAgendaDelDia({ horario, bloqueos, citas }),
-      consultarSalon: new ConsultarSalon({ salon, horario, bloqueos }),
+      consultarSalon: new ConsultarSalon({ salon, horario, bloqueos, preguntas }),
       horario,
       servicios,
       citas,
@@ -89,6 +93,11 @@ export function crearDependencias(baseDeDatos: BaseDeDatos, configuracion: Confi
       clientes,
       configuracion: { servicios, horario, salon, guardarHorario },
       bloqueos: { bloqueos, crearBloqueo: new CrearBloqueo({ bloqueos, citas }) },
+      preguntas: {
+        preguntas,
+        crearPregunta: new CrearPregunta(preguntas),
+        ordenarPreguntas: new OrdenarPreguntas(preguntas),
+      },
     },
   };
 }

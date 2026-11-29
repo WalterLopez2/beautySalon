@@ -28,6 +28,7 @@ import { requiereSesion, sesionActual, type VerificadorDeSesion } from './autent
 import type { SesionDeDuena } from './autenticacion/tokens';
 import { crearRutasDeConfiguracion, type DependenciasDeConfiguracion } from './configuracion/rutas';
 import { crearRutasDeBloqueos, type DependenciasDeBloqueos } from './configuracion/rutasDeBloqueos';
+import { crearRutasDePreguntas, type DependenciasDePreguntas } from './preguntas/rutasDePreguntas';
 import { aCitaDelPanel, aClienta, aHistorialDeClienta } from './presentacion';
 
 // Suficiente para ver un mes con sus semanas completas, sin permitir
@@ -50,6 +51,7 @@ export interface DependenciasDeLaDuena {
   };
   configuracion: DependenciasDeConfiguracion;
   bloqueos: DependenciasDeBloqueos;
+  preguntas: DependenciasDePreguntas;
 }
 
 export function crearRutasDeLaDuena(dependencias: DependenciasDeLaDuena, cookie: CookieDeSesion): Router {
@@ -97,6 +99,7 @@ function crearRutasDelPanel(dependencias: DependenciasDeLaDuena, cookie: CookieD
 
   panel.use(crearRutasDeConfiguracion(dependencias.configuracion));
   panel.use(crearRutasDeBloqueos(dependencias.bloqueos));
+  panel.use(crearRutasDePreguntas(dependencias.preguntas));
 
   // ----- Agenda y clientas -----
 

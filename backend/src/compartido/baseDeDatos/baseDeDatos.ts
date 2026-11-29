@@ -4,7 +4,8 @@
 
 import type { Pool, PoolClient } from 'pg';
 
-export type ValorSQL = string | number | boolean | null;
+// Una lista de numeros viaja como arreglo de PostgreSQL (`$1::int[]`).
+export type ValorSQL = string | number | boolean | null | readonly number[];
 
 export interface ResultadoConsulta<Fila> {
   rows: Fila[];

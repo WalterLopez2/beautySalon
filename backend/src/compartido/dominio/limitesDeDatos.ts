@@ -17,6 +17,8 @@ export const LARGO_MAXIMO = {
   descripcionDelSalon: 300,
   esencia: 1500,
   direccion: 200,
+  pregunta: 200,
+  respuesta: 1000,
   usuarioDeRed: 60, // tope del texto que llega; el largo de cada red lo revisa el dominio
 } as const;
 

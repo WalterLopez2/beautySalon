@@ -23,6 +23,7 @@ const SALON: SalonDTO = {
     eslogan: 'Tu belleza, nuestro arte',
     descripcion: null,
     telefono: '99887766',
+    esencia: null,
   },
   reservas: { hoy: '2026-11-26', ahora: '08:00', ultimaFecha: '2026-12-31', horasParaConfirmar: 24, diasLibres: [] },
   diasDeAtencion: [1, 2, 3, 4, 5, 6].map((diaSemana) => ({ diaSemana, apertura: '09:00', cierre: '18:00' })),

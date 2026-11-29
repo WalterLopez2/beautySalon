@@ -9,6 +9,7 @@ export interface CamposDelSalon {
   eslogan: string
   descripcion: string
   telefono: string
+  esencia: string
 }
 
 export interface CampoDeSalon {
@@ -16,6 +17,7 @@ export interface CampoDeSalon {
   etiqueta: string
   ayuda: string
   maximo: number // igual que el backend
+  multilinea?: boolean // texto largo: se escribe en un cuadro, no en una linea
 }
 
 export interface GrupoDeCamposDelSalon {
@@ -31,7 +33,19 @@ export const GRUPOS_DEL_SALON: readonly GrupoDeCamposDelSalon[] = [
       { campo: 'nombre', etiqueta: 'Nombre del salon', ayuda: 'Sale al pie de la pagina y en la pestana.', maximo: 80 },
       { campo: 'marca', etiqueta: 'Nombre corto', ayuda: 'Sale arriba, junto al menu. Si lo dejas vacio se usa el nombre.', maximo: 24 },
       { campo: 'eslogan', etiqueta: 'Eslogan', ayuda: 'Es el titulo grande de la pagina.', maximo: 120 },
-      { campo: 'descripcion', etiqueta: 'Descripcion', ayuda: 'El texto debajo del eslogan.', maximo: 300 },
+      { campo: 'descripcion', etiqueta: 'Descripcion', ayuda: 'El texto debajo del eslogan.', maximo: 300, multilinea: true },
+    ],
+  },
+  {
+    titulo: 'Nuestra esencia',
+    campos: [
+      {
+        campo: 'esencia',
+        etiqueta: 'Quienes son',
+        ayuda: 'Opcional. Cuenta como empezo el salon y que las hace distintas. Si lo dejas vacio, la seccion no sale.',
+        maximo: 1500,
+        multilinea: true,
+      },
     ],
   },
   {
@@ -68,6 +82,7 @@ export class BorradorDeSalon {
       eslogan: dto?.eslogan ?? '',
       descripcion: dto?.descripcion ?? '',
       telefono: dto?.telefono ?? '',
+      esencia: dto?.esencia ?? '',
     })
   }
 
@@ -99,13 +114,14 @@ export class BorradorDeSalon {
   }
 
   aDTO(): InformacionDelSalonDTO {
-    const { nombre, marca, eslogan, descripcion, telefono } = this.campos
+    const { nombre, marca, eslogan, descripcion, telefono, esencia } = this.campos
     return {
       nombre: nombre.trim(),
       marca: marca.trim() || null,
       eslogan: eslogan.trim() || null,
       descripcion: descripcion.trim() || null,
       telefono: telefono.trim() || null,
+      esencia: esencia.trim() || null,
     }
   }
 }

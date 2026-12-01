@@ -74,3 +74,15 @@ export function sumarMeses(fecha: string, meses: number): string {
 export function finDelMes(fecha: string): string {
   return sumarDias(sumarMeses(fecha, 1), -1)
 }
+
+// Semanas completas, de lunes a domingo, que cubren el mes de esa fecha: la
+// cuadricula de un calendario. Incluye los dias de relleno del mes anterior
+// y del siguiente. La usan el calendario de la clienta y la agenda del mes.
+export function semanasDelMes(fecha: string): string[][] {
+  const semanas: string[][] = []
+  const ultimoDomingo = finDeSemana(finDelMes(fecha))
+  for (let lunes = inicioDeSemana(inicioDelMes(fecha)); lunes <= ultimoDomingo; lunes = sumarDias(lunes, DIAS_POR_SEMANA)) {
+    semanas.push(diasDeLaSemana(lunes))
+  }
+  return semanas
+}

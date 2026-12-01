@@ -14,6 +14,7 @@ const plazo = PlazoDeReserva.desdeDTO({
   ultimaFecha: '2026-12-31',
   horasParaConfirmar: 24,
   diasLibres: [DIA_LIBRE],
+  zonaHoraria: 'America/Tegucigalpa',
 })
 
 describe('PlazoDeReserva', () => {

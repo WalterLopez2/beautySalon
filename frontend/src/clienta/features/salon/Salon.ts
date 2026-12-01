@@ -44,6 +44,8 @@ export class Salon {
   readonly horario: HorarioDeAtencion
   // Hora del salon al cargar la pagina (HH:MM); null si no recibe reservas.
   private readonly ahora: string | null
+  // La del salon, para agendar la cita en el calendario de la clienta.
+  readonly zonaHoraria: string | null
 
   constructor(
     informacion: InformacionDelSalonDTO | null,
@@ -52,6 +54,7 @@ export class Salon {
     ahora: string | null,
     preguntas: readonly PreguntaFrecuenteDTO[],
     versionDelLogo: string | null,
+    zonaHoraria: string | null,
   ) {
     this.nombre = informacion?.nombre ?? ''
     this.marca = informacion?.marca ?? this.nombre
@@ -66,6 +69,7 @@ export class Salon {
     this.plazo = plazo
     this.horario = horario
     this.ahora = ahora
+    this.zonaHoraria = zonaHoraria
   }
 
   static desdeDTO({ informacion, reservas, diasDeAtencion, preguntas, versionDelLogo }: SalonDTO): Salon {
@@ -76,6 +80,7 @@ export class Salon {
       reservas?.ahora ?? null,
       preguntas,
       versionDelLogo,
+      reservas?.zonaHoraria ?? null,
     )
   }
 

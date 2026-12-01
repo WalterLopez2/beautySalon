@@ -216,15 +216,15 @@ Ninguna prueba necesita PostgreSQL ni el backend encendido: usan dobles de prueb
                  ▲   2 E2E (Playwright, en escritorio y celular)
                 ▲▲▲   8 de componentes (Testing Library + jsdom)
              ▲▲▲▲▲▲▲   197 de integración de la API (rutas HTTP reales)
-      ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲   374 unitarias (254 del backend + 120 del frontend)
+      ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲   403 unitarias (255 del backend + 148 del frontend)
 ```
 
 | Tipo | Dónde | Qué prueba |
 |---|---|---|
-| Unitarias | `backend/test/`, `frontend/test/` | Reglas del negocio: horarios, cruces de citas, estados, plazo, calendario, ingresos, validaciones, redes sociales, orden de las preguntas, firma de los archivos y medidas del logo |
+| Unitarias | `backend/test/`, `frontend/test/` | Reglas del negocio: horarios, cruces de citas, estados, plazo, calendario, ingresos, validaciones, redes sociales, orden de las preguntas, firma de los archivos, medidas del logo, zonas horarias, el archivo `.ics` y la agenda del mes |
 | Integración | `backend/test/app.test.ts` | Cada ruta de la API con sus permisos, errores y encabezados de seguridad; también que ninguna ruta del panel responda sin sesión ni exista fuera de `/panel` |
 | Componentes | `frontend/test/**/*.test.tsx` | Qué pantalla ve la dueña según su sesión; qué días puede tocar la clienta en el calendario |
-| E2E | `frontend/e2e/` | Una clienta reserva de principio a fin y recibe su código |
+| E2E | `frontend/e2e/` | Una clienta reserva de principio a fin, recibe su código y guarda la cita en Google Calendar o baja el `.ics` |
 
 Cada prueba sigue **Arrange / Act / Assert** (preparar, ejecutar, comprobar).
 
@@ -251,12 +251,14 @@ Cada funcionalidad del backend que vino después siguió el mismo orden, y se ve
 | Dirección y redes | [#6](https://github.com/WalterLopez2/beautySalon/pull/6) | Quitar el `@`; rechazar enlaces y `javascript:` |
 | Preguntas frecuentes | [#7](https://github.com/WalterLopez2/beautySalon/pull/7) | Máximo 30; un orden incompleto no se guarda |
 | Logo | [#8](https://github.com/WalterLopez2/beautySalon/pull/8) | Reconocer el tipo por su firma; rechazar SVG, HTML disfrazado y más de 300 KB |
+| Google Calendar | [#10](https://github.com/WalterLopez2/beautySalon/pull/10) | `GET /salon` publica la zona horaria del salón |
+| Agenda del mes | [#11](https://github.com/WalterLopez2/beautySalon/pull/11) | Contar las citas de cada día sin las canceladas ni vencidas; el resumen del mes no suma los días de relleno |
 
 ### ¿Las pruebas detectan errores de verdad?
 
 Después de cada 🟢 se rompe el código a propósito (un `>=` por `>`, una condición borrada) y se comprueba que alguna prueba falle. Si ninguna falla, puede pasar una de dos cosas:
 
-- **Falta una prueba:** se agrega.
+- **Falta una prueba:** se agrega. Pasó en `instanteEnZona` (`frontend/src/compartido/utils/zonaHoraria.ts`): la segunda corrección de la zona horaria se podía borrar sin que nada fallara, porque solo importa el día en que una zona cambia al horario de verano. Se agregó una prueba con ese día real (8 de marzo de 2026 en Nueva York) y desde entonces borrarla la hace fallar.
 - **La línea sobraba:** es un *mutante equivalente*, un cambio que no altera el resultado. Pasó en `validarOrden` (`backend/src/compartido/dominio/preguntasFrecuentes.ts`): revisar que no hubiera preguntas repetidas no hacía falta, porque si las dos listas tienen el mismo largo y están todas las preguntas, no puede sobrar ni repetirse ninguna. Se borró esa línea y el código quedó más simple.
 
 ### Por qué importa: el caso Knight Capital

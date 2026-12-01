@@ -23,6 +23,7 @@ Una aplicación web con dos vistas:
 - Calendario del mes que apaga los días cerrados, los días libres de la dueña y los que están fuera del plazo
 - Avisos de carga, error (con reintento) y salón cerrado, y página adaptada a celular
 - "Mis citas" con teléfono + código de consulta (cada cita tiene su propio código)
+- Guardar la cita en su calendario: "Agregar a Google Calendar" (con su propia cuenta, sin que el salón necesite nada de Google) o un archivo `.ics` para iPhone, Outlook y los demás, con un recordatorio 2 horas antes. La cita sale a la hora real del salón aunque su celular esté en otra zona horaria
 - Logo del salón en el encabezado (si la dueña no sube uno, sale el nombre corto)
 - "Nuestra esencia": quiénes son, contado por la dueña
 - Preguntas frecuentes en un acordeón que funciona también con el teclado
@@ -30,7 +31,7 @@ Una aplicación web con dos vistas:
 - Cada sección opcional aparece solo si la dueña la llenó
 
 **Para la dueña**
-- Agenda del día: confirmar, cancelar y marcar citas como atendidas
+- Agenda por día o por mes: en el día, confirmar, cancelar y marcar citas como atendidas; en el mes, cuántas citas tiene cada día y dónde hay alguna por confirmar
 - Estados de cita: pendiente → confirmada → atendida (o cancelada). Una pendiente que no se confirma en el plazo que define la dueña queda vencida y libera su hora
 - Lista de solicitudes por confirmar de todos los días, con aviso de teléfono sin verificar
 - Catálogo de servicios: crear, editar y pausar
@@ -64,6 +65,7 @@ Una aplicación web con dos vistas:
 - Un teléfono es una sola clienta (8 dígitos de Honduras, con o sin +504) y su máximo de citas se respeta también con peticiones simultáneas.
 - Encabezados de seguridad en todas las respuestas y sin caché en el panel ni en las citas.
 - De las redes sociales se guarda **solo el usuario**, nunca un enlace: la página arma el enlace con el dominio fijo de cada red (`instagram.com`, `facebook.com`, `tiktok.com`). Así nadie puede mandar a las clientas a un sitio falso ni guardar un `javascript:`. La regla (letras, números, punto y guion bajo) se revisa en la API, otra vez en la base con un `CHECK` y una tercera vez en la página.
+- El enlace de Google Calendar y el archivo `.ics` **no llevan el código de consulta**: un calendario se comparte y se sincroniza con otros equipos, y ese código es la llave para ver la cita. Lo que escribe la dueña (nombre, dirección) se escapa al armar el `.ics`, así no puede agregarle campos. El archivo se arma en el navegador: no se sube a ningún servidor.
 - El orden de las preguntas frecuentes se guarda en una sola sentencia SQL y solo si trae exactamente las mismas preguntas: nunca queda a medias ni con una pregunta perdida.
 - La página compilada trae una `Content-Security-Policy` estricta: solo carga scripts, estilos e imágenes del propio sitio y solo habla con su API. Dificulta que un script inyectado se ejecute o mande datos a otro servidor, pero es una capa más, no una garantía. Se arma en `frontend/seguridad/politicaDeContenido.ts`.
 
@@ -125,6 +127,8 @@ beautySalon/
 | **L**: sustitución de Liskov | Cada repositorio tiene una interfaz (`RepositorioAgenda`) y una implementación HTTP o SQL. En las pruebas, un doble ocupa su lugar y el caso de uso funciona igual. Se prefiere composición a herencia: `CitaDelPanel` contiene una `Cita`. |
 | **I**: segregación de interfaces | Cada caso de uso pide solo lo que usa. `ConsultarSalon` recibe `bloqueos.entre()`, no el repositorio completo. |
 | **D**: inversión de dependencias | Los hooks y casos de uso reciben sus repositorios (y hasta el reloj) por parámetro; `contenedor.ts` es el único lugar que decide las implementaciones reales. |
+
+Además, cada regla vive en un solo lugar (DRY): la cuadrícula del mes (`semanasDelMes`, en `compartido`) la usan el calendario de la clienta y la agenda de la dueña, y "una cita cancelada o vencida ya no ocupa lugar" está solo en `Cita.ocupaLugar()`.
 
 ## Cómo correrlo
 

@@ -44,6 +44,14 @@ describe('PeriodoDeIngresos', () => {
     it('el mes anterior a noviembre es octubre completo, con sus 31 dias', () => {
       expect(rango(PeriodoDeIngresos.de('mes', JUEVES).anterior())).toEqual({ desde: '2026-10-01', hasta: '2026-10-31' })
     })
+
+    it('un mes es un mes de calendario, no 30 dias: antes de marzo va febrero', () => {
+      // Treinta dias antes del 1 de marzo cae en enero y se saltaria febrero.
+      expect(rango(PeriodoDeIngresos.de('mes', '2027-03-15').anterior())).toEqual({
+        desde: '2027-02-01',
+        hasta: '2027-02-28',
+      })
+    })
   })
 
   describe('tramos del grafico', () => {

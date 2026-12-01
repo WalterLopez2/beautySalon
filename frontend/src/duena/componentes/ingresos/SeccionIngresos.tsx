@@ -13,7 +13,7 @@ interface Props {
 }
 
 export function SeccionIngresos({ fecha, onCambiarFecha }: Props) {
-  const { resumen, cargando, error, recargar } = useResumenDeIngresos(fecha)
+  const { resumen, cargando, error, recargar } = useResumenDeIngresos('semana', fecha)
   const servicios = resumen.serviciosMasVendidos()
 
   return (
@@ -23,14 +23,14 @@ export function SeccionIngresos({ fecha, onCambiarFecha }: Props) {
         fecha={fecha}
         onCambiar={onCambiarFecha}
         paso={7}
-        titulo={`Semana del ${formatearFecha(resumen.desde())} al ${formatearFecha(resumen.hasta())}`}
+        titulo={`Semana del ${formatearFecha(resumen.periodo.desde)} al ${formatearFecha(resumen.periodo.hasta)}`}
       />
 
       <EstadoDeConsulta cargando={cargando} error={error} onReintentar={recargar}>
         <dl className="cifras">
           <div className="cifras__dato">
             <dt>Total de la semana</dt>
-            <dd>{formatearLempiras(resumen.totalDeLaSemana())}</dd>
+            <dd>{formatearLempiras(resumen.total())}</dd>
           </div>
           <div className="cifras__dato">
             <dt>Citas atendidas</dt>
@@ -46,10 +46,10 @@ export function SeccionIngresos({ fecha, onCambiarFecha }: Props) {
           <section className="grafico-panel" aria-labelledby="titulo-por-dia">
             <h3 id="titulo-por-dia">Por dia</h3>
             <ol className="barras">
-              {resumen.porDia().map((dia) => (
+              {resumen.desglose().map((dia) => (
                 <FilaConBarra
-                  key={dia.fecha}
-                  etiqueta={formatearDiaCorto(dia.fecha)}
+                  key={dia.desde}
+                  etiqueta={formatearDiaCorto(dia.desde)}
                   proporcion={dia.proporcion}
                   valor={formatearLempiras(dia.total)}
                   detalle={cantidadDeCitas(dia.citasAtendidas)}

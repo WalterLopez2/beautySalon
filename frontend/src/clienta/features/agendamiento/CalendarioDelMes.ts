@@ -2,15 +2,7 @@
 // los demas. Las reglas salen del plazo y del horario que configura la duena;
 // la vista solo dibuja lo que esta clase le dice.
 
-import {
-  diasDeLaSemana,
-  finDelMes,
-  finDeSemana,
-  inicioDelMes,
-  inicioDeSemana,
-  sumarDias,
-  sumarMeses,
-} from '../../../compartido/utils/fecha.ts'
+import { inicioDelMes, semanasDelMes, sumarMeses } from '../../../compartido/utils/fecha.ts'
 import type { HorarioDeAtencion } from '../salon/HorarioDeAtencion.ts'
 import type { MotivoFueraDelPlazo, PlazoDeReserva } from './PlazoDeReserva.ts'
 
@@ -37,12 +29,7 @@ export class CalendarioDelMes {
 
   // Semanas completas de lunes a domingo que cubren el mes.
   semanas(): DiaDelCalendario[][] {
-    const semanas: DiaDelCalendario[][] = []
-    const ultimoDomingo = finDeSemana(finDelMes(this.inicio))
-    for (let lunes = inicioDeSemana(this.inicio); lunes <= ultimoDomingo; lunes = sumarDias(lunes, 7)) {
-      semanas.push(diasDeLaSemana(lunes).map((fecha) => this.dia(fecha)))
-    }
-    return semanas
+    return semanasDelMes(this.inicio).map((semana) => semana.map((fecha) => this.dia(fecha)))
   }
 
   // No se navega a meses donde no hay ningun dia para reservar.

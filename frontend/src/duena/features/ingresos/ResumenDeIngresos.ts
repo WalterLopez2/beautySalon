@@ -1,8 +1,8 @@
-// Resumen de ingresos de una semana (lunes a domingo). Usa la misma regla que
-// `totalIngresos` del backend: solo cuentan las citas atendidas.
+// Resumen de ingresos de un periodo (dia, semana o mes). Usa la misma regla
+// que `totalIngresos` del backend: solo cuentan las citas atendidas.
 
 import type { Cita } from '../../../compartido/dominio/Cita.ts'
-import { diasDeLaSemana } from '../../../compartido/utils/fecha.ts'
+import type { PeriodoDeIngresos, Tramo } from './PeriodoDeIngresos.ts'
 
 // `proporcion` va de 0 a 1 frente al mayor total de la lista: es el largo de
 // su barra en el grafico. Asi la vista solo dibuja y no hace cuentas.
@@ -11,8 +11,7 @@ interface ConProporcion {
   proporcion: number
 }
 
-export interface IngresoDelDia extends ConProporcion {
-  fecha: string
+export interface IngresoDelTramo extends Tramo, ConProporcion {
   citasAtendidas: number
 }
 
@@ -22,49 +21,46 @@ export interface ServicioVendido extends ConProporcion {
 }
 
 export class ResumenDeIngresos {
-  readonly dias: readonly string[]
-  private readonly atendidas: readonly Cita[]
+  readonly periodo: PeriodoDeIngresos
+  private readonly atendidasDelPeriodo: readonly Cita[]
 
-  // `fechaDeReferencia` puede ser cualquier dia: el resumen cubre su semana.
-  constructor(fechaDeReferencia: string, citas: readonly Cita[]) {
-    const dias = diasDeLaSemana(fechaDeReferencia)
-    this.dias = dias
-    this.atendidas = citas.filter((cita) => cita.generaIngreso() && dias.includes(cita.fecha))
+  constructor(periodo: PeriodoDeIngresos, citas: readonly Cita[]) {
+    this.periodo = periodo
+    this.atendidasDelPeriodo = citas.filter((cita) => cita.generaIngreso() && periodo.contiene(cita.fecha))
   }
 
-  desde(): string {
-    return this.dias[0]
-  }
-
-  hasta(): string {
-    return this.dias[this.dias.length - 1]
-  }
-
-  totalDeLaSemana(): number {
-    return sumar(this.atendidas)
+  total(): number {
+    return sumar(this.atendidasDelPeriodo)
   }
 
   citasAtendidas(): number {
-    return this.atendidas.length
+    return this.atendidasDelPeriodo.length
   }
 
-  // Siempre siete filas, aunque un dia no haya tenido ventas (para graficar).
-  porDia(): IngresoDelDia[] {
+  promedioPorCita(): number {
+    return this.atendidasDelPeriodo.length === 0 ? 0 : this.total() / this.atendidasDelPeriodo.length
+  }
+
+  // Una fila por tramo, aunque no haya tenido ventas (para graficar).
+  desglose(): IngresoDelTramo[] {
     return conProporcion(
-      this.dias.map((fecha) => {
-        const delDia = this.atendidasEl(fecha)
-        return { fecha, total: sumar(delDia), citasAtendidas: delDia.length }
+      this.periodo.tramos().map((tramo) => {
+        const delTramo = this.atendidasDelPeriodo.filter((cita) => tramo.desde <= cita.fecha && cita.fecha <= tramo.hasta)
+        return { ...tramo, total: sumar(delTramo), citasAtendidas: delTramo.length }
       }),
     )
   }
 
-  promedioPorCita(): number {
-    return this.atendidas.length === 0 ? 0 : this.totalDeLaSemana() / this.atendidas.length
+  // Las citas atendidas en orden: primero la fecha y despues la hora.
+  atendidas(): Cita[] {
+    return [...this.atendidasDelPeriodo].sort(
+      (a, b) => a.fecha.localeCompare(b.fecha) || a.franja.inicioEnMinutos() - b.franja.inicioEnMinutos(),
+    )
   }
 
   serviciosMasVendidos(): ServicioVendido[] {
     const porServicio = new Map<string, { servicioNombre: string; veces: number; total: number }>()
-    for (const cita of this.atendidas) {
+    for (const cita of this.atendidasDelPeriodo) {
       const actual = porServicio.get(cita.servicioNombre)
       porServicio.set(cita.servicioNombre, {
         servicioNombre: cita.servicioNombre,
@@ -73,10 +69,6 @@ export class ResumenDeIngresos {
       })
     }
     return conProporcion([...porServicio.values()].sort((a, b) => b.total - a.total))
-  }
-
-  private atendidasEl(fecha: string): Cita[] {
-    return this.atendidas.filter((cita) => cita.fecha === fecha)
   }
 }
 

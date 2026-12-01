@@ -1,11 +1,12 @@
-// Resumen de ingresos de la semana que contiene `fecha` (lunes a domingo).
+// Resumen de ingresos de un periodo. Se consulta por periodo: cambiar de dia
+// dentro de la misma semana (o del mismo mes) no vuelve a pedir nada.
 
 import { useCallback } from 'react'
-import { finDeSemana, inicioDeSemana } from '../../compartido/utils/fecha.ts'
+import { useConsulta } from '../../compartido/hooks/useConsulta.ts'
 import { contenedorDuena } from '../contenedor.ts'
 import type { RepositorioAgenda } from '../features/agenda/repositorioAgenda.ts'
+import { PeriodoDeIngresos, type TipoDePeriodo } from '../features/ingresos/PeriodoDeIngresos.ts'
 import { ResumenDeIngresos } from '../features/ingresos/ResumenDeIngresos.ts'
-import { useConsulta } from '../../compartido/hooks/useConsulta.ts'
 
 interface ResumenEnPantalla {
   resumen: ResumenDeIngresos
@@ -15,20 +16,21 @@ interface ResumenEnPantalla {
 }
 
 export function useResumenDeIngresos(
+  tipo: TipoDePeriodo,
   fecha: string,
   repositorio: RepositorioAgenda = contenedorDuena.repositorioAgenda,
 ): ResumenEnPantalla {
-  // Se consulta por semana: cambiar de dia dentro de la misma semana no
-  // vuelve a pedir nada al servidor.
-  const lunes = inicioDeSemana(fecha)
+  const { desde, hasta } = PeriodoDeIngresos.de(tipo, fecha)
 
   const consultar = useCallback(async () => {
-    const citas = await repositorio.citasEntre(lunes, finDeSemana(lunes))
-    return new ResumenDeIngresos(lunes, citas.map((item) => item.cita))
-  }, [lunes, repositorio])
+    const periodo = PeriodoDeIngresos.de(tipo, desde)
+    const citas = await repositorio.citasEntre(periodo.desde, periodo.hasta)
+    return new ResumenDeIngresos(periodo, citas.map((item) => item.cita))
+  }, [tipo, desde, repositorio])
 
-  const { datos, cargando, error, recargar } = useConsulta(consultar, new ResumenDeIngresos(lunes, []))
-  const resumen = datos.desde() === lunes ? datos : new ResumenDeIngresos(lunes, [])
-
-  return { resumen, cargando, error, recargar }
+  const vacio = new ResumenDeIngresos(PeriodoDeIngresos.de(tipo, desde), [])
+  const { datos, cargando, error, recargar } = useConsulta(consultar, vacio)
+  // Mientras llega el periodo nuevo, no se muestran las cifras del anterior.
+  const esElMismo = datos.periodo.tipo === tipo && datos.periodo.desde === desde && datos.periodo.hasta === hasta
+  return { resumen: esElMismo ? datos : vacio, cargando, error, recargar }
 }

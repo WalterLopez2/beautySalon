@@ -1171,8 +1171,40 @@
   list-style: none;
 }
 
-/* Por dia: etiqueta corta, barra y monto en una sola linea. El monto tiene
-   ancho fijo para que todas las barras empiecen y terminen igual. */
+/* El dia: cada cita atendida con su hora, su servicio y su precio. */
+.citas-del-dia {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.citas-del-dia__fila {
+  display: grid;
+  grid-template-columns: 5.5em minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 12px;
+  border-bottom: 1px solid var(--color-line);
+  padding-bottom: 8px;
+}
+
+.citas-del-dia__hora {
+  color: var(--color-muted);
+  font-size: 14px;
+}
+
+.citas-del-dia__servicio {
+  overflow-wrap: anywhere;
+}
+
+.citas-del-dia__precio {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Por dia o por semana: etiqueta corta, barra y monto en una sola linea. El
+   monto tiene ancho fijo para que todas las barras empiecen y terminen igual. */
 .barras__fila {
   display: grid;
   grid-template-columns: 4.5em minmax(0, 1fr) 7.5em;

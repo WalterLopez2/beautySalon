@@ -1,11 +1,37 @@
-// Ingresos de la semana: las cifras de un vistazo, cuanto dejo cada dia y
-// que servicios vendieron mas. Las cuentas las hace ResumenDeIngresos.
+// Ingresos por dia, semana o mes: las cifras de un vistazo, el desglose del
+// periodo (la semana por dia, el mes por semana, el dia con sus citas) y los
+// servicios que mas vendieron. Las cuentas las hace ResumenDeIngresos.
 
-import { formatearDiaCorto, formatearFecha, formatearLempiras } from '../../../compartido/utils/formato.ts'
+import { useState } from 'react'
+import {
+  formatearDiaCorto,
+  formatearFecha,
+  formatearHora,
+  formatearLempiras,
+  formatearMes,
+} from '../../../compartido/utils/formato.ts'
+import { PeriodoDeIngresos, type TipoDePeriodo, type Tramo } from '../../features/ingresos/PeriodoDeIngresos.ts'
+import type { ResumenDeIngresos } from '../../features/ingresos/ResumenDeIngresos.ts'
 import { useResumenDeIngresos } from '../../hooks/useResumenDeIngresos.ts'
 import { EstadoDeConsulta } from '../EstadoDeConsulta.tsx'
 import { SelectorDeFecha } from '../SelectorDeFecha.tsx'
 import { FilaConBarra } from './FilaConBarra.tsx'
+
+interface TextosDelPeriodo {
+  boton: string
+  total: string
+  desglose: string
+  sinVentas: string
+}
+
+// Lo que cambia en la pantalla segun el periodo elegido.
+const TEXTOS: Record<TipoDePeriodo, TextosDelPeriodo> = {
+  dia: { boton: 'Dia', total: 'Total del dia', desglose: 'Citas atendidas', sinVentas: 'Sin ventas este dia.' },
+  semana: { boton: 'Semana', total: 'Total de la semana', desglose: 'Por dia', sinVentas: 'Sin ventas esta semana.' },
+  mes: { boton: 'Mes', total: 'Total del mes', desglose: 'Por semana', sinVentas: 'Sin ventas este mes.' },
+}
+
+const TIPOS: readonly TipoDePeriodo[] = ['dia', 'semana', 'mes']
 
 interface Props {
   fecha: string
@@ -13,23 +39,35 @@ interface Props {
 }
 
 export function SeccionIngresos({ fecha, onCambiarFecha }: Props) {
-  const { resumen, cargando, error, recargar } = useResumenDeIngresos('semana', fecha)
+  const [tipo, setTipo] = useState<TipoDePeriodo>('semana')
+  const { resumen, cargando, error, recargar } = useResumenDeIngresos(tipo, fecha)
+  const textos = TEXTOS[tipo]
   const servicios = resumen.serviciosMasVendidos()
 
   return (
     <section aria-labelledby="titulo-ingresos">
-      <h2 id="titulo-ingresos">Ingresos</h2>
+      <div className="encabezado-seccion">
+        <h2 id="titulo-ingresos">Ingresos</h2>
+        <div className="selector-de-vista" role="group" aria-label="Ver los ingresos por">
+          {TIPOS.map((opcion) => (
+            <button key={opcion} type="button" aria-pressed={tipo === opcion} onClick={() => setTipo(opcion)}>
+              {TEXTOS[opcion].boton}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <SelectorDeFecha
         fecha={fecha}
         onCambiar={onCambiarFecha}
-        paso={7}
-        titulo={`Semana del ${formatearFecha(resumen.periodo.desde)} al ${formatearFecha(resumen.periodo.hasta)}`}
+        desplazar={(desde, direccion) => desplazarPeriodo(tipo, desde, direccion)}
+        titulo={tituloDelPeriodo(resumen.periodo)}
       />
 
       <EstadoDeConsulta cargando={cargando} error={error} onReintentar={recargar}>
         <dl className="cifras">
           <div className="cifras__dato">
-            <dt>Total de la semana</dt>
+            <dt>{textos.total}</dt>
             <dd>{formatearLempiras(resumen.total())}</dd>
           </div>
           <div className="cifras__dato">
@@ -43,25 +81,19 @@ export function SeccionIngresos({ fecha, onCambiarFecha }: Props) {
         </dl>
 
         <div className="ingresos">
-          <section className="grafico-panel" aria-labelledby="titulo-por-dia">
-            <h3 id="titulo-por-dia">Por dia</h3>
-            <ol className="barras">
-              {resumen.desglose().map((dia) => (
-                <FilaConBarra
-                  key={dia.desde}
-                  etiqueta={formatearDiaCorto(dia.desde)}
-                  proporcion={dia.proporcion}
-                  valor={formatearLempiras(dia.total)}
-                  detalle={cantidadDeCitas(dia.citasAtendidas)}
-                />
-              ))}
-            </ol>
+          <section className="grafico-panel" aria-labelledby="titulo-desglose">
+            <h3 id="titulo-desglose">{textos.desglose}</h3>
+            {tipo === 'dia' ? (
+              <CitasDelDia resumen={resumen} sinVentas={textos.sinVentas} />
+            ) : (
+              <Desglose resumen={resumen} />
+            )}
           </section>
 
           <section className="grafico-panel" aria-labelledby="titulo-servicios-vendidos">
             <h3 id="titulo-servicios-vendidos">Servicios mas vendidos</h3>
             {servicios.length === 0 ? (
-              <p className="seccion-vacia">Sin ventas esta semana.</p>
+              <p className="seccion-vacia">{textos.sinVentas}</p>
             ) : (
               <ol className="barras barras--servicios">
                 {servicios.map((servicio) => (
@@ -80,6 +112,63 @@ export function SeccionIngresos({ fecha, onCambiarFecha }: Props) {
       </EstadoDeConsulta>
     </section>
   )
+}
+
+// La semana por dia y el mes por semana, con una barra cada uno.
+function Desglose({ resumen }: { resumen: ResumenDeIngresos }) {
+  return (
+    <ol className="barras">
+      {resumen.desglose().map((tramo) => (
+        <FilaConBarra
+          key={tramo.desde}
+          etiqueta={resumen.periodo.tipo === 'mes' ? diasDelTramo(tramo) : formatearDiaCorto(tramo.desde)}
+          proporcion={tramo.proporcion}
+          valor={formatearLempiras(tramo.total)}
+          detalle={cantidadDeCitas(tramo.citasAtendidas)}
+        />
+      ))}
+    </ol>
+  )
+}
+
+// En el dia no hay barras que comparar: se ve cada cita atendida.
+function CitasDelDia({ resumen, sinVentas }: { resumen: ResumenDeIngresos; sinVentas: string }) {
+  const citas = resumen.atendidas()
+  if (citas.length === 0) return <p className="seccion-vacia">{sinVentas}</p>
+
+  return (
+    <ol className="citas-del-dia">
+      {citas.map((cita) => (
+        <li key={cita.id} className="citas-del-dia__fila">
+          <span className="citas-del-dia__hora">{formatearHora(cita.franja.inicio)}</span>
+          <span className="citas-del-dia__servicio">{cita.servicioNombre}</span>
+          <span className="citas-del-dia__precio">{cita.precioFormateado()}</span>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+function desplazarPeriodo(tipo: TipoDePeriodo, fecha: string, direccion: -1 | 1): string {
+  const periodo = PeriodoDeIngresos.de(tipo, fecha)
+  return (direccion === -1 ? periodo.anterior() : periodo.siguiente()).desde
+}
+
+function tituloDelPeriodo(periodo: PeriodoDeIngresos): string {
+  switch (periodo.tipo) {
+    case 'dia':
+      return formatearFecha(periodo.desde)
+    case 'semana':
+      return `Semana del ${formatearFecha(periodo.desde)} al ${formatearFecha(periodo.hasta)}`
+    case 'mes':
+      return formatearMes(periodo.desde)
+  }
+}
+
+// "2-8" (o "1" si esa semana del mes tiene un solo dia).
+function diasDelTramo({ desde, hasta }: Tramo): string {
+  const dia = (fecha: string) => String(Number(fecha.slice(8)))
+  return desde === hasta ? dia(desde) : `${dia(desde)}-${dia(hasta)}`
 }
 
 function cantidadDeCitas(cantidad: number): string {

@@ -6,22 +6,23 @@ import { formatearFecha } from '../../compartido/utils/formato.ts'
 interface Props {
   fecha: string
   onCambiar: (fecha: string) => void
-  // Cuantos dias salta cada flecha (1 = dia, 7 = semana).
-  paso?: number
+  // A que fecha llevan "Anterior" y "Siguiente". Por defecto, un dia; en
+  // Ingresos, una semana o un mes de calendario.
+  desplazar?: (fecha: string, direccion: -1 | 1) => string
   // Lo que se lee debajo; por defecto, la fecha elegida en palabras.
   titulo?: string
 }
 
-export function SelectorDeFecha({ fecha, onCambiar, paso = 1, titulo = formatearFecha(fecha) }: Props) {
+export function SelectorDeFecha({ fecha, onCambiar, desplazar = sumarDias, titulo = formatearFecha(fecha) }: Props) {
   return (
     <div className="selector-fecha" role="group" aria-label="Elegir fecha">
-      <button type="button" onClick={() => onCambiar(sumarDias(fecha, -paso))}>
+      <button type="button" onClick={() => onCambiar(desplazar(fecha, -1))}>
         Anterior
       </button>
       <button type="button" onClick={() => onCambiar(hoy())}>
         Hoy
       </button>
-      <button type="button" onClick={() => onCambiar(sumarDias(fecha, paso))}>
+      <button type="button" onClick={() => onCambiar(desplazar(fecha, 1))}>
         Siguiente
       </button>
       <input

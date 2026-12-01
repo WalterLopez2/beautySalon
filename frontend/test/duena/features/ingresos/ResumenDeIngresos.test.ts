@@ -124,4 +124,41 @@ describe('ResumenDeIngresos', () => {
     // Act y Assert
     expect(resumen.atendidas().map((cita) => cita.id)).toEqual([2, 1])
   })
+
+  describe('frenteAlAnterior', () => {
+    // Las citas de la semana pasada (16 al 22) y de esta (23 al 29) llegan
+    // juntas, como las pide la pantalla: un solo pedido a la API.
+    function comparar(pasada: number[], estaSemana: number[]) {
+      const citas = [
+        ...pasada.map((precio, n) => ({ id: 100 + n, fecha: '2026-11-18', estado: 'atendida' as const, precio })),
+        ...estaSemana.map((precio, n) => ({ id: 200 + n, fecha: '2026-11-24', estado: 'atendida' as const, precio })),
+      ].map((cita) => Cita.desdeDTO(citaDePrueba(cita)))
+      const periodo = PeriodoDeIngresos.de('semana', JUEVES)
+      return new ResumenDeIngresos(periodo, citas).frenteA(new ResumenDeIngresos(periodo.anterior(), citas))
+    }
+
+    it('dice cuanto subio, en lempiras y en porcentaje', () => {
+      expect(comparar([400], [300, 200])).toEqual({ diferencia: 100, porcentaje: 25, tendencia: 'sube' })
+    })
+
+    it('dice cuanto bajo', () => {
+      expect(comparar([500], [400])).toEqual({ diferencia: -100, porcentaje: -20, tendencia: 'baja' })
+    })
+
+    it('igual que el anterior', () => {
+      expect(comparar([300], [300])).toEqual({ diferencia: 0, porcentaje: 0, tendencia: 'igual' })
+    })
+
+    it('si antes no hubo ventas no hay porcentaje: no se divide entre cero', () => {
+      expect(comparar([], [300])).toEqual({ diferencia: 300, porcentaje: null, tendencia: 'sube' })
+      expect(comparar([], [])).toEqual({ diferencia: 0, porcentaje: null, tendencia: 'igual' })
+    })
+  })
+
+  it('el rango a pedir junta el periodo anterior y el actual, dentro del tope de 62 dias', () => {
+    // El peor caso son dos meses de 31 dias seguidos: diciembre y enero.
+    const enero = PeriodoDeIngresos.de('mes', '2027-01-15')
+
+    expect(ResumenDeIngresos.rangoConElAnterior(enero)).toEqual({ desde: '2026-12-01', hasta: '2027-01-31' })
+  })
 })

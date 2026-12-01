@@ -369,6 +369,19 @@
   font-variant-numeric: lining-nums;
 }
 
+/* "▲ 25% mas que la semana anterior", debajo del total. */
+.cifras__dato .cifras__comparacion {
+  margin-top: 4px;
+  color: var(--color-muted);
+  font: 400 14px var(--fuente-texto);
+  font-variant-numeric: tabular-nums;
+}
+
+.cifras__dato .cifras__comparacion--sube,
+.cifras__dato .cifras__comparacion--baja {
+  color: var(--color-ink);
+}
+
 /* ----- Agenda: lista de citas del dia ----- */
 
 .agenda__error {

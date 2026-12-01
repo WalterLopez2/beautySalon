@@ -20,6 +20,16 @@ export interface ServicioVendido extends ConProporcion {
   veces: number
 }
 
+export type Tendencia = 'sube' | 'baja' | 'igual'
+
+// Cuanto cambio el total frente al periodo anterior. `porcentaje` es null si
+// antes no hubo ventas: no se puede dividir entre cero.
+export interface Comparacion {
+  diferencia: number // en lempiras; negativa si bajo
+  porcentaje: number | null
+  tendencia: Tendencia
+}
+
 export class ResumenDeIngresos {
   readonly periodo: PeriodoDeIngresos
   private readonly atendidasDelPeriodo: readonly Cita[]
@@ -29,8 +39,24 @@ export class ResumenDeIngresos {
     this.atendidasDelPeriodo = citas.filter((cita) => cita.generaIngreso() && periodo.contiene(cita.fecha))
   }
 
+  // Lo que hay que pedirle a la API para comparar: el periodo anterior y el
+  // actual juntos, en un solo pedido. Como mucho dos meses de 31 dias, dentro
+  // del tope de 62 dias del backend.
+  static rangoConElAnterior(periodo: PeriodoDeIngresos): Tramo {
+    return { desde: periodo.anterior().desde, hasta: periodo.hasta }
+  }
+
   total(): number {
     return sumar(this.atendidasDelPeriodo)
+  }
+
+  frenteA(anterior: ResumenDeIngresos): Comparacion {
+    const diferencia = this.total() - anterior.total()
+    return {
+      diferencia,
+      porcentaje: anterior.total() === 0 ? null : (diferencia / anterior.total()) * 100,
+      tendencia: diferencia > 0 ? 'sube' : diferencia < 0 ? 'baja' : 'igual',
+    }
   }
 
   citasAtendidas(): number {

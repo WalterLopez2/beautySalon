@@ -6,17 +6,20 @@
 
 import { useEffect, useRef } from 'react'
 import type { CitaAgendada } from '../../features/agendamiento/repositorioCitas.ts'
+import type { Salon } from '../../features/salon/Salon.ts'
+import { AgregarAlCalendario } from '../AgregarAlCalendario.tsx'
 import { DetalleDeCita } from '../DetalleDeCita.tsx'
 import { SECCIONES } from '../secciones.ts'
 import { BotonDeCopiar } from './BotonDeCopiar.tsx'
 
 interface Props {
   citaAgendada: CitaAgendada
+  salon: Salon
   horasParaConfirmar: number
   alAgendarOtra: () => void
 }
 
-export function ComprobanteDeCita({ citaAgendada, horasParaConfirmar, alAgendarOtra }: Props) {
+export function ComprobanteDeCita({ citaAgendada, salon, horasParaConfirmar, alAgendarOtra }: Props) {
   const { cita, codigoDeConsulta } = citaAgendada
   const titulo = useRef<HTMLHeadingElement>(null)
 
@@ -39,6 +42,8 @@ export function ComprobanteDeCita({ citaAgendada, horasParaConfirmar, alAgendarO
         precio={cita.precioFormateado()}
         estado={cita.etiquetaDeEstado()}
       />
+
+      <AgregarAlCalendario cita={cita} salon={salon} />
 
       <div className="comprobante__codigo">
         <p className="comprobante__codigo-etiqueta">Tu codigo de consulta</p>

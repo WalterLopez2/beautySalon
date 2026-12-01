@@ -27,6 +27,9 @@ export interface SalonPublico {
     ultimaFecha: string;
     horasParaConfirmar: number;
     diasLibres: string[];
+    // La que eligio la duena (IANA, como "America/Tegucigalpa"). La pagina la
+    // usa para agendar la cita en el calendario de la clienta a la hora real.
+    zonaHoraria: string;
   } | null;
   // Solo los dias que abre, de lunes a domingo. Vacio = sin horario.
   diasDeAtencion: DiaDeAtencionPublico[];
@@ -77,6 +80,7 @@ export class ConsultarSalon {
         ultimaFecha,
         horasParaConfirmar,
         diasLibres: fechasCerradas(bloqueos, hoy, ultimaFecha),
+        zonaHoraria,
       },
       diasDeAtencion: aDiasPublicos(semanal.dias),
     };

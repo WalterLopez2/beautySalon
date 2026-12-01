@@ -51,6 +51,7 @@ export interface PlazoDeReservaDTO {
   ultimaFecha: string
   horasParaConfirmar: number
   diasLibres: string[] // YYYY-MM-DD que la duena cerro completos (sin motivo)
+  zonaHoraria: string // IANA, por ejemplo America/Tegucigalpa
 }
 
 // Lo que la duena escribe de una pregunta frecuente.

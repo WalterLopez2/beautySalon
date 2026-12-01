@@ -1,12 +1,17 @@
 // Seccion "Mis citas": muestra el formulario o, si hubo resultados, las citas.
 
 import { useRef } from 'react'
+import type { Salon } from '../../features/salon/Salon.ts'
 import { useMisCitas } from '../../hooks/useMisCitas.ts'
 import { SECCIONES } from '../secciones.ts'
 import { FormularioDeConsulta } from './FormularioDeConsulta.tsx'
 import { ListaDeCitas } from './ListaDeCitas.tsx'
 
-export function SeccionMisCitas() {
+interface Props {
+  salon: Salon | null
+}
+
+export function SeccionMisCitas({ salon }: Props) {
   const misCitas = useMisCitas()
   const titulo = useRef<HTMLHeadingElement>(null)
 
@@ -28,7 +33,7 @@ export function SeccionMisCitas() {
         </p>
 
         {misCitas.citas.length > 0 ? (
-          <ListaDeCitas citas={misCitas.citas} alOcultar={ocultar} />
+          <ListaDeCitas citas={misCitas.citas} salon={salon} alOcultar={ocultar} />
         ) : (
           <FormularioDeConsulta
             consulta={misCitas.consulta}

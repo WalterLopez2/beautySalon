@@ -8,6 +8,7 @@ import { ListaDeErrores } from '../../../compartido/componentes/ListaDeErrores.t
 import type { Servicio } from '../../../compartido/dominio/Servicio.ts'
 import type { PlazoDeReserva } from '../../features/agendamiento/PlazoDeReserva.ts'
 import type { HorarioDeAtencion } from '../../features/salon/HorarioDeAtencion.ts'
+import type { Salon } from '../../features/salon/Salon.ts'
 import { useAgendaDelDia } from '../../hooks/useAgendaDelDia.ts'
 import type { CatalogoEnPantalla } from '../../hooks/useCatalogoServicios.ts'
 import { useAgendamiento } from '../../hooks/useAgendamiento.ts'
@@ -89,6 +90,7 @@ function ContenidoDeReservar({ catalogoEnPantalla, salonEnPantalla }: Props) {
         plazo={salon.plazo}
         horario={salon.horario}
         telefono={salon.telefono}
+        salon={salon}
       />
     </div>
   )
@@ -99,9 +101,10 @@ interface PropsDelFormulario {
   plazo: PlazoDeReserva
   horario: HorarioDeAtencion
   telefono: string | null
+  salon: Salon // para guardar la cita en el calendario de la clienta
 }
 
-function FormularioDeCita({ servicios, plazo, horario, telefono }: PropsDelFormulario) {
+function FormularioDeCita({ servicios, plazo, horario, telefono, salon }: PropsDelFormulario) {
   const agendamiento = useAgendamiento(plazo)
   const { solicitud, citaConfirmada, enviando, errores } = agendamiento
   // Vive aqui, y no en el paso de la hora, para poder refrescarla si falla el envio.
@@ -116,6 +119,7 @@ function FormularioDeCita({ servicios, plazo, horario, telefono }: PropsDelFormu
     return (
       <ComprobanteDeCita
         citaAgendada={citaConfirmada}
+        salon={salon}
         horasParaConfirmar={plazo.horasParaConfirmar}
         alAgendarOtra={agendarOtra}
       />

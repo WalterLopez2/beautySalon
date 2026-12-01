@@ -5,6 +5,7 @@
 // el salon, los servicios y las horas, y guarda la solicitud que llega para
 // comprobar que el frontend envio exactamente lo que la clienta eligio.
 
+import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import type {
   AgendaDelDiaDTO,
@@ -29,7 +30,7 @@ const SALON: SalonDTO = {
     facebook: null,
     tiktok: null,
   },
-  reservas: { hoy: '2026-11-26', ahora: '08:00', ultimaFecha: '2026-12-31', horasParaConfirmar: 24, diasLibres: [] },
+  reservas: { hoy: '2026-11-26', ahora: '08:00', ultimaFecha: '2026-12-31', horasParaConfirmar: 24, diasLibres: [], zonaHoraria: 'America/Tegucigalpa' },
   diasDeAtencion: [1, 2, 3, 4, 5, 6].map((diaSemana) => ({ diaSemana, apertura: '09:00', cierre: '18:00' })),
   preguntas: [],
   versionDelLogo: null,
@@ -107,6 +108,24 @@ test('una clienta reserva una cita y recibe su codigo de consulta', async ({ pag
   // Assert: la clienta ve su comprobante con el codigo...
   await expect(page.getByRole('heading', { name: 'Tu cita quedo agendada' })).toBeVisible()
   await expect(page.getByText('K7P2-M9QX')).toBeVisible()
+
+  // ...puede guardarla en Google Calendar a la hora real del salon (11:00 en
+  // Tegucigalpa = 17:00 UTC), sin que el enlace lleve su codigo...
+  const enGoogle = new URL(
+    (await page.getByRole('link', { name: 'Agregar a Google Calendar' }).getAttribute('href')) ?? '',
+  )
+  expect(enGoogle.searchParams.get('dates')).toBe('20261127T170000Z/20261127T174500Z')
+  expect(enGoogle.toString()).not.toContain('K7P2-M9QX')
+
+  // ...o en cualquier otro calendario, con el archivo .ics.
+  const [descarga] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Otro calendario (.ics)' }).click(),
+  ])
+  expect(descarga.suggestedFilename()).toBe('cita-77.ics')
+  const ics = await readFile((await descarga.path()) ?? '', 'utf-8')
+  expect(ics).toContain('DTSTART:20261127T170000Z')
+  expect(ics).not.toContain('K7P2-M9QX')
 
   // ...y al servidor llego exactamente lo que eligio.
   expect(solicitudes).toEqual([

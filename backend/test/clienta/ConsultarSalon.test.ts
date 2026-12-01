@@ -57,7 +57,15 @@ describe('ConsultarSalon', () => {
       ultimaFecha: '2026-12-02',
       horasParaConfirmar: 8,
       diasLibres: [],
+      zonaHoraria: 'America/Tegucigalpa',
     });
+  });
+
+  // La clienta agenda la cita en su propio calendario (Google, iPhone): con la
+  // zona del salon, la cita sale a la hora correcta aunque su celular este en
+  // otra zona.
+  it('publica la zona horaria del salon', async () => {
+    expect((await consultar({ configuracion, dias: [lunes] })).reservas?.zonaHoraria).toBe('America/Tegucigalpa');
   });
 
   it('sin configurar no recibe reservas ni muestra horario', async () => {

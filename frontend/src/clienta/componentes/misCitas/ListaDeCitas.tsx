@@ -2,14 +2,17 @@
 
 import { useEffect, useRef } from 'react'
 import type { Cita } from '../../../compartido/dominio/Cita.ts'
+import type { Salon } from '../../features/salon/Salon.ts'
+import { AgregarAlCalendario } from '../AgregarAlCalendario.tsx'
 import { DetalleDeCita } from '../DetalleDeCita.tsx'
 
 interface Props {
   citas: readonly Cita[]
+  salon: Salon | null
   alOcultar: () => void
 }
 
-export function ListaDeCitas({ citas, alOcultar }: Props) {
+export function ListaDeCitas({ citas, salon, alOcultar }: Props) {
   const titulo = useRef<HTMLHeadingElement>(null)
 
   // El formulario desaparece: el foco pasa al resultado para que se anuncie.
@@ -33,6 +36,7 @@ export function ListaDeCitas({ citas, alOcultar }: Props) {
               precio={cita.precioFormateado()}
               estado={cita.etiquetaDeEstado()}
             />
+            <AgregarAlCalendario cita={cita} salon={salon} />
           </li>
         ))}
       </ul>

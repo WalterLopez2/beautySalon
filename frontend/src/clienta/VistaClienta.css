@@ -950,7 +950,15 @@
   list-style: none;
 }
 
+.agregar-al-calendario {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .mis-citas__cita {
+  display: grid;
+  gap: 16px;
   border: 1px solid var(--color-line);
   border-radius: 18px;
   padding: 20px;

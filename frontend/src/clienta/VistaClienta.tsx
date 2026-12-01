@@ -38,7 +38,7 @@ export default function VistaClienta() {
         <SeccionServicios catalogoEnPantalla={catalogoEnPantalla} />
         <SeccionEsencia salon={salon} />
         <SeccionReservar catalogoEnPantalla={catalogoEnPantalla} salonEnPantalla={salonEnPantalla} />
-        <SeccionMisCitas />
+        <SeccionMisCitas salon={salon} />
         <SeccionPreguntasFrecuentes salon={salon} />
       </main>
       <PieDePagina salon={salon} />

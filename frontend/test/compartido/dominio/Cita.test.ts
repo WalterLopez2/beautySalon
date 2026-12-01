@@ -33,4 +33,17 @@ describe('Cita', () => {
       })
     }
   })
+
+  describe('ocupaLugar', () => {
+    // Las canceladas y vencidas liberaron su hora: ya no cuentan en el dia.
+    it.each<[EstadoCita, boolean]>([
+      ['pendiente', true],
+      ['confirmada', true],
+      ['atendida', true],
+      ['cancelada', false],
+      ['vencida', false],
+    ])('una cita %s ocupa lugar: %s', (estado, ocupa) => {
+      expect(Cita.desdeDTO(citaDePrueba({ estado })).ocupaLugar()).toBe(ocupa)
+    })
+  })
 })

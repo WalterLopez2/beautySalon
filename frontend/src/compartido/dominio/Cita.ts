@@ -73,6 +73,11 @@ export class Cita {
     return this.estado === 'atendida'
   }
 
+  // Si todavia cuenta en el dia: las canceladas y vencidas ya liberaron su hora.
+  ocupaLugar(): boolean {
+    return !this.estaCancelada() && this.estado !== 'vencida'
+  }
+
   puedePasarA(estado: EstadoCita): boolean {
     return TRANSICIONES_PERMITIDAS[this.estado].includes(estado)
   }

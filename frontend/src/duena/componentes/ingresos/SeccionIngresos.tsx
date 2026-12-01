@@ -11,7 +11,7 @@ import {
   formatearMes,
 } from '../../../compartido/utils/formato.ts'
 import { PeriodoDeIngresos, type TipoDePeriodo, type Tramo } from '../../features/ingresos/PeriodoDeIngresos.ts'
-import type { ResumenDeIngresos } from '../../features/ingresos/ResumenDeIngresos.ts'
+import type { Comparacion, ResumenDeIngresos } from '../../features/ingresos/ResumenDeIngresos.ts'
 import { useResumenDeIngresos } from '../../hooks/useResumenDeIngresos.ts'
 import { EstadoDeConsulta } from '../EstadoDeConsulta.tsx'
 import { SelectorDeFecha } from '../SelectorDeFecha.tsx'
@@ -22,13 +22,32 @@ interface TextosDelPeriodo {
   total: string
   desglose: string
   sinVentas: string
+  anterior: string // para comparar: "que la semana anterior"
 }
 
 // Lo que cambia en la pantalla segun el periodo elegido.
 const TEXTOS: Record<TipoDePeriodo, TextosDelPeriodo> = {
-  dia: { boton: 'Dia', total: 'Total del dia', desglose: 'Citas atendidas', sinVentas: 'Sin ventas este dia.' },
-  semana: { boton: 'Semana', total: 'Total de la semana', desglose: 'Por dia', sinVentas: 'Sin ventas esta semana.' },
-  mes: { boton: 'Mes', total: 'Total del mes', desglose: 'Por semana', sinVentas: 'Sin ventas este mes.' },
+  dia: {
+    boton: 'Dia',
+    total: 'Total del dia',
+    desglose: 'Citas atendidas',
+    sinVentas: 'Sin ventas este dia.',
+    anterior: 'el dia anterior',
+  },
+  semana: {
+    boton: 'Semana',
+    total: 'Total de la semana',
+    desglose: 'Por dia',
+    sinVentas: 'Sin ventas esta semana.',
+    anterior: 'la semana anterior',
+  },
+  mes: {
+    boton: 'Mes',
+    total: 'Total del mes',
+    desglose: 'Por semana',
+    sinVentas: 'Sin ventas este mes.',
+    anterior: 'el mes anterior',
+  },
 }
 
 const TIPOS: readonly TipoDePeriodo[] = ['dia', 'semana', 'mes']
@@ -40,7 +59,7 @@ interface Props {
 
 export function SeccionIngresos({ fecha, onCambiarFecha }: Props) {
   const [tipo, setTipo] = useState<TipoDePeriodo>('semana')
-  const { resumen, cargando, error, recargar } = useResumenDeIngresos(tipo, fecha)
+  const { resumen, comparacion, cargando, error, recargar } = useResumenDeIngresos(tipo, fecha)
   const textos = TEXTOS[tipo]
   const servicios = resumen.serviciosMasVendidos()
 
@@ -69,6 +88,7 @@ export function SeccionIngresos({ fecha, onCambiarFecha }: Props) {
           <div className="cifras__dato">
             <dt>{textos.total}</dt>
             <dd>{formatearLempiras(resumen.total())}</dd>
+            <FrenteAlAnterior comparacion={comparacion} anterior={textos.anterior} />
           </div>
           <div className="cifras__dato">
             <dt>Citas atendidas</dt>
@@ -111,6 +131,28 @@ export function SeccionIngresos({ fecha, onCambiarFecha }: Props) {
         </div>
       </EstadoDeConsulta>
     </section>
+  )
+}
+
+// Debajo del total: si subio o bajo frente al periodo anterior. La flecha es
+// solo visual; el texto ya dice "mas" o "menos".
+function FrenteAlAnterior({ comparacion, anterior }: { comparacion: Comparacion; anterior: string }) {
+  const { diferencia, porcentaje, tendencia } = comparacion
+  if (porcentaje === null) {
+    // Sin ventas en ninguno de los dos no hay nada que comparar.
+    if (tendencia === 'igual') return null
+    return <dd className="cifras__comparacion">{`Sin ventas ${anterior}`}</dd>
+  }
+  if (tendencia === 'igual') {
+    return <dd className="cifras__comparacion">{`Igual que ${anterior}`}</dd>
+  }
+
+  const masOMenos = tendencia === 'sube' ? 'mas' : 'menos'
+  return (
+    <dd className={`cifras__comparacion cifras__comparacion--${tendencia}`}>
+      <span aria-hidden="true">{tendencia === 'sube' ? '▲' : '▼'} </span>
+      {`${Math.round(Math.abs(porcentaje))}% ${masOMenos} que ${anterior} (${formatearLempiras(Math.abs(diferencia))})`}
+    </dd>
   )
 }
 

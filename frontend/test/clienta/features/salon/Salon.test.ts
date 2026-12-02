@@ -1,9 +1,10 @@
-// Pruebas unitarias del salon como lo ve la clienta: la esencia, la direccion
-// y las redes que escribe la duena. Logica pura: no necesita dobles.
+// Pruebas unitarias del salon como lo ve la clienta: la esencia, la direccion,
+// las redes que escribe la duena y si esta abierto ahora. Logica pura: no
+// necesita dobles.
 
 import { describe, expect, it } from 'vitest'
 import { Salon } from '../../../../src/clienta/features/salon/Salon.ts'
-import type { InformacionDelSalonDTO, PreguntaFrecuenteDTO } from '../../../../src/compartido/tipos/api.ts'
+import type { InformacionDelSalonDTO, PlazoDeReservaDTO, PreguntaFrecuenteDTO } from '../../../../src/compartido/tipos/api.ts'
 
 function salonCon(cambios: Partial<InformacionDelSalonDTO>): Salon {
   const informacion: InformacionDelSalonDTO = {
@@ -139,5 +140,61 @@ describe('Salon: logo', () => {
 
   it('sin logo no hay imagen y el encabezado muestra la marca', () => {
     expect(salonConLogo(null).logo).toBeNull()
+  })
+})
+
+describe('Salon: abierto o cerrado ahora', () => {
+  // La pagina se cargo el martes 1 de diciembre de 2026 a las 17:58 en
+  // Tegucigalpa. El martes y el miercoles abre de 9:00 a 18:00.
+  const MINUTO = 60_000
+  const reservas: PlazoDeReservaDTO = {
+    hoy: '2026-12-01',
+    ahora: '17:58',
+    ultimaFecha: '2026-12-31',
+    horasParaConfirmar: 2,
+    diasLibres: [],
+    zonaHoraria: 'America/Tegucigalpa',
+  }
+  const salon = Salon.desdeDTO({
+    informacion: null,
+    reservas,
+    diasDeAtencion: [
+      { diaSemana: 2, apertura: '09:00', cierre: '18:00' },
+      { diaSemana: 3, apertura: '09:00', cierre: '18:00' },
+    ],
+    preguntas: [],
+    versionDelLogo: null,
+  })
+
+  it('recien cargada la pagina, usa la hora que mando el salon', () => {
+    expect(salon.ahoraEnElSalon()).toEqual({ fecha: '2026-12-01', hora: '17:58' })
+    expect(salon.estadoAhora()).toEqual({ abierto: true, cierre: '18:00' })
+  })
+
+  it('con la pagina abierta, cierra cuando llega la hora de cerrar', () => {
+    expect(salon.estadoAhora(1 * MINUTO)).toEqual({ abierto: true, cierre: '18:00' })
+    expect(salon.estadoAhora(2 * MINUTO)).toEqual({
+      abierto: false,
+      proximaApertura: { fecha: '2026-12-02', hora: '09:00' },
+    })
+  })
+
+  it('pasada la medianoche, hoy es el dia siguiente', () => {
+    // De las 17:58 a las 00:00 pasan 6 horas y 2 minutos.
+    expect(salon.ahoraEnElSalon(362 * MINUTO)).toEqual({ fecha: '2026-12-02', hora: '00:00' })
+  })
+
+  it('abre cuando llega la hora de abrir', () => {
+    // De las 17:58 del martes a las 9:00 del miercoles pasan 15 horas y 2 minutos.
+    expect(salon.estadoAhora(901 * MINUTO)).toEqual({
+      abierto: false,
+      proximaApertura: { fecha: '2026-12-02', hora: '09:00' },
+    })
+    expect(salon.estadoAhora(902 * MINUTO)).toEqual({ abierto: true, cierre: '18:00' })
+  })
+
+  it('si no recibe reservas no se sabe la hora del salon', () => {
+    expect(sinInformacion.ahoraEnElSalon()).toBeNull()
+    expect(sinInformacion.estadoAhora()).toBeNull()
   })
 })

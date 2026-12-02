@@ -70,6 +70,18 @@ describe('Portada: abierto o cerrado ahora', () => {
     expect(screen.getByText(/^Cerrado ahora · abrimos el miercoles/)).toBeTruthy()
   })
 
+  it('cuenta el tiempo desde que se abrio la pagina, no desde que se abrio el navegador', () => {
+    // Arrange: el navegador llevaba una hora abierto antes de entrar a la pagina.
+    pasan(60 * MINUTO)
+    dibujarPortada()
+
+    // Act: de las 17:58 a las 17:59.
+    pasan(1 * MINUTO)
+
+    // Assert
+    expect(screen.getByText(/^Abierto ahora/)).toBeTruthy()
+  })
+
   it('pasada la medianoche, el miercoles ya es hoy', () => {
     // Arrange
     dibujarPortada()
@@ -81,8 +93,8 @@ describe('Portada: abierto o cerrado ahora', () => {
     expect(screen.getByText(/^Cerrado ahora · abrimos hoy/)).toBeTruthy()
   })
 
-  it('al volver a la pestaña se pone al dia enseguida, sin esperar al reloj', () => {
-    // Arrange: el navegador frena los temporizadores de una pestaña escondida;
+  it('al volver a la pestana se pone al dia enseguida, sin esperar al reloj', () => {
+    // Arrange: el navegador frena los temporizadores de una pestana escondida;
     // aqui pasan dos minutos sin que ninguno avise.
     dibujarPortada()
     vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 2 * MINUTO)

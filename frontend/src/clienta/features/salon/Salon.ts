@@ -11,6 +11,7 @@ import {
 } from '../../../compartido/utils/redesSociales.ts'
 import { PlazoDeReserva } from '../agendamiento/PlazoDeReserva.ts'
 import { direccionDelLogo } from '../../../compartido/utils/logo.ts'
+import { instanteEnZona, relojEnZona, type RelojDeLaZona } from '../../../compartido/utils/zonaHoraria.ts'
 import { HorarioDeAtencion, type EstadoDelSalon } from './HorarioDeAtencion.ts'
 
 export interface RedDelSalon {
@@ -44,7 +45,8 @@ export class Salon {
   readonly horario: HorarioDeAtencion
   // Hora del salon al cargar la pagina (HH:MM); null si no recibe reservas.
   private readonly ahora: string | null
-  // La del salon, para agendar la cita en el calendario de la clienta.
+  // La del salon: para agendar la cita en el calendario de la clienta y
+  // para saber que hora marca el reloj del salon mientras la pagina esta abierta.
   readonly zonaHoraria: string | null
 
   constructor(
@@ -84,10 +86,19 @@ export class Salon {
     )
   }
 
-  // Si esta abierto ahora mismo; null si no hay horario con que saberlo.
-  estadoAhora(): EstadoDelSalon | null {
-    if (!this.plazo || !this.ahora) return null
-    return this.horario.estadoEn(this.plazo.primeraFecha, this.ahora)
+  // La fecha y la hora del salon, `transcurridoMs` despues de cargar la
+  // pagina. Se parte de la hora que mando el servidor y no del reloj del
+  // equipo, que puede estar mal o en otra zona. null si no recibe reservas.
+  ahoraEnElSalon(transcurridoMs = 0): RelojDeLaZona | null {
+    if (!this.plazo || !this.ahora || !this.zonaHoraria) return null
+    const alCargar = instanteEnZona(this.plazo.primeraFecha, this.ahora, this.zonaHoraria)
+    return relojEnZona(new Date(alCargar.getTime() + transcurridoMs), this.zonaHoraria)
+  }
+
+  // Si esta abierto en este momento; null si no hay hora con que saberlo.
+  estadoAhora(transcurridoMs = 0): EstadoDelSalon | null {
+    const ahora = this.ahoraEnElSalon(transcurridoMs)
+    return ahora && this.horario.estadoEn(ahora.fecha, ahora.hora)
   }
 
   recibeReservas(): boolean {

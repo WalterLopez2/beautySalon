@@ -1,6 +1,7 @@
 // Primera pantalla de la pagina publica: lo que escribio la duena y los
 // llamados a la accion. Si no recibe reservas, se dice aqui y no dia por dia.
 
+import { useTiempoTranscurrido } from '../../compartido/hooks/useTiempoTranscurrido.ts'
 import type { SalonEnPantalla } from '../hooks/useSalon.ts'
 import { ContactoDelSalon } from './ContactoDelSalon.tsx'
 import { EstadoDelSalonAhora } from './EstadoDelSalonAhora.tsx'
@@ -16,7 +17,10 @@ export function Portada({ salonEnPantalla }: Props) {
   const { salon, cargando } = salonEnPantalla
   const cerrado = salon !== null && !salon.recibeReservas()
   const titulo = salon?.eslogan || salon?.nombre || TITULO_SIN_INFORMACION
-  const estadoAhora = salon?.estadoAhora()
+  // Con la pagina abierta, el estado cambia solo al llegar la hora.
+  const transcurrido = useTiempoTranscurrido()
+  const ahora = salon?.ahoraEnElSalon(transcurrido)
+  const estadoAhora = salon?.estadoAhora(transcurrido)
 
   return (
     <header className="portada" aria-busy={cargando}>
@@ -24,7 +28,7 @@ export function Portada({ salonEnPantalla }: Props) {
         {/* Mientras carga no se muestra un titulo que luego cambiaria. */}
         <h1 className="portada__eslogan">{cargando ? '\u00a0' : titulo}</h1>
         {salon?.descripcion && <p className="portada__descripcion">{salon.descripcion}</p>}
-        {estadoAhora && salon?.plazo && <EstadoDelSalonAhora estado={estadoAhora} hoy={salon.plazo.primeraFecha} />}
+        {estadoAhora && ahora && <EstadoDelSalonAhora estado={estadoAhora} hoy={ahora.fecha} />}
 
         {cerrado && (
           <div className="portada__cerrado" role="status">

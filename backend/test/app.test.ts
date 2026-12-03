@@ -147,6 +147,13 @@ const app = crearApp({
     verificarSesion: new VerificarSesion(tokens, versiones),
     cerrarSesion: new CerrarSesion(versiones),
     cambiarEstadoDeCita: { ejecutar: async (_id, estado) => ({ ...cita, estado }) },
+    // Las reglas las prueba su caso de uso; aqui, lo que es de la API.
+    agendarCitaManual: {
+      ejecutar: async ({ inicio }) => {
+        if (inicio === '23:00') throw new Conflicto('Esa hora ya esta ocupada.');
+        return { cita: { ...cita, estado: 'confirmada' }, codigoDeConsulta: CODIGO_DE_ANA };
+      },
+    },
     citas: { listarEntre: async () => [cita], listarPorCliente: async () => [cita], listarPendientes: async () => [cita] },
     clientes: {
       listar: async () => [],
@@ -367,6 +374,7 @@ const RUTAS_DEL_PANEL: ReadonlyArray<readonly [metodo: string, ruta: string]> = 
   ['POST', '/sesion/cerrar'],
   ['GET', '/citas?desde=2026-11-09&hasta=2026-11-15'],
   ['PATCH', '/citas/5/estado'],
+  ['POST', '/citas'],
   ['GET', '/clientas'],
   ['GET', '/clientas/7/historial'],
   ['GET', '/servicios'],
@@ -437,8 +445,10 @@ describe('Frontera: el panel exige sesion en todas sus rutas', () => {
 describe('Frontera: las rutas del panel no existen fuera de /panel', () => {
   // Ni siquiera con una sesion valida: el error que se busca evitar es montar
   // un router del panel en el lugar equivocado y dejarlo publico.
-  const tambienPublicas = ['/servicios', '/salon', '/salon/logo'];
-  const fueraDelPanel = RUTAS_DEL_PANEL.filter(([metodo, ruta]) => !(metodo === 'GET' && tambienPublicas.includes(ruta)));
+  // Las que tambien existen en la API publica, con su propia version: la
+  // clienta pide su cita con POST /citas; la duena, con POST /panel/citas.
+  const tambienPublicas = ['GET /servicios', 'GET /salon', 'GET /salon/logo', 'POST /citas'];
+  const fueraDelPanel = RUTAS_DEL_PANEL.filter(([metodo, ruta]) => !tambienPublicas.includes(`${metodo} ${ruta}`));
 
   it.each(fueraDelPanel)('%s %s responde 404', async (metodo, ruta) => {
     expect((await pedir(ruta, peticionA(metodo, tokenNuevo()))).status).toBe(404);
@@ -484,6 +494,36 @@ describe('API del panel (duena)', () => {
     expect(respuesta.status).toBe(400);
   });
 
+  describe('la duena agenda una cita a mano', () => {
+    it('responde 201 con la cita confirmada y el codigo para pasarle a la clienta', async () => {
+      // Act
+      const respuesta = await pedir('/panel/citas', conJson('POST', solicitudValida, tokenNuevo()));
+
+      // Assert: la cita como la ve el panel (con la ficha de la clienta).
+      expect(respuesta.status).toBe(201);
+      const creada = await respuesta.json();
+      expect(creada).toMatchObject({ id: cita.id, estado: 'confirmada', codigoDeConsulta: CODIGO_DE_ANA });
+      expect(creada.clienta.nombre).toBe('Ana');
+    });
+
+    it('responde 400 con todos los errores juntos', async () => {
+      const sinDatos = { servicioId: 'x', fecha: '2026-13-40', inicio: '25:00', contacto: { nombre: '', telefono: '' } };
+
+      const respuesta = await pedir('/panel/citas', conJson('POST', sinDatos, tokenNuevo()));
+
+      expect(respuesta.status).toBe(400);
+      expect((await respuesta.json()).errores.length).toBeGreaterThanOrEqual(4);
+    });
+
+    it('responde 409 si la hora ya esta ocupada', async () => {
+      const ocupada = { ...solicitudValida, inicio: '23:00' };
+
+      const respuesta = await pedir('/panel/citas', conJson('POST', ocupada, tokenNuevo()));
+
+      expect(respuesta.status).toBe(409);
+    });
+  });
+
   it('rechaza un rango de fechas al reves', async () => {
     expect((await pedir('/panel/citas?desde=2026-11-15&hasta=2026-11-09', conSesion())).status).toBe(400);
   });
@@ -523,6 +563,7 @@ describe('Sesion en cookie', () => {
     ['POST', '/panel/sesion/cerrar'],
     ['PUT', '/panel/horario'],
     ['PATCH', '/panel/citas/5/estado'],
+    ['POST', '/panel/citas'],
     ['DELETE', '/panel/bloqueos/1'],
   ])('CSRF: %s %s con cookie pero sin el encabezado propio responde 403', async (method, ruta) => {
     const respuesta = await pedir(ruta, { method, headers: { Cookie: `sesionDuena=${tokenNuevo()}` } });

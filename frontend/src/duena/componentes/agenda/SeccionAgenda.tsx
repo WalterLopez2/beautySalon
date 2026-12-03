@@ -1,15 +1,20 @@
 // Agenda: lo que falta confirmar de cualquier dia y, del dia elegido, su
 // resumen y la lista de citas con sus acciones. Con "Mes" se ve el mes entero
-// y al tocar un dia se vuelve a su agenda.
+// y al tocar un dia se vuelve a su agenda. En el dia, "Nueva cita" agenda a
+// mano la de una clienta que llamo por telefono.
 
 import { useState } from 'react'
 import type { EstadoCita } from '../../../compartido/tipos/api.ts'
 import { formatearLempiras } from '../../../compartido/utils/formato.ts'
 import { useAgendaDelPanel } from '../../hooks/useAgendaDelPanel.ts'
+import { useCatalogoDelPanel } from '../../hooks/useCatalogoDelPanel.ts'
+import { useCitaManual } from '../../hooks/useCitaManual.ts'
 import { useSolicitudesPorConfirmar } from '../../hooks/useSolicitudesPorConfirmar.ts'
 import type { CitaDelPanel } from '../../features/agenda/CitaDelPanel.ts'
 import { EstadoDeConsulta } from '../EstadoDeConsulta.tsx'
 import { SelectorDeFecha } from '../SelectorDeFecha.tsx'
+import { CodigoDeLaCitaManual } from './CodigoDeLaCitaManual.tsx'
+import { FormularioDeCitaManual } from './FormularioDeCitaManual.tsx'
 import { SolicitudesPorConfirmar } from './SolicitudesPorConfirmar.tsx'
 import { TarjetaDeCita } from './TarjetaDeCita.tsx'
 import { VistaDelMes } from './VistaDelMes.tsx'
@@ -81,15 +86,46 @@ interface PropsDelDia {
 function AgendaDelDia({ fecha, onCambiarFecha, onCambioDeEstado }: PropsDelDia) {
   const { agenda, cargando, error, recargar, citaEnProceso, errorDeAccion, cambiarEstado } =
     useAgendaDelPanel(fecha)
+  const citaManual = useCitaManual()
+  const { servicios } = useCatalogoDelPanel()
+  const serviciosActivos = servicios.filter((servicio) => servicio.activo)
 
   async function cambiarYActualizar(item: CitaDelPanel, estado: EstadoCita): Promise<void> {
     await cambiarEstado(item, estado)
     onCambioDeEstado()
   }
 
+  // Al agendar se muestra el dia de la cita nueva, con la cita ya en la lista.
+  async function agendarYMostrar(): Promise<void> {
+    const agendada = await citaManual.guardar()
+    if (!agendada) return
+    if (agendada.cita.cita.fecha === fecha) recargar()
+    else onCambiarFecha(agendada.cita.cita.fecha)
+  }
+
   return (
     <>
       <SelectorDeFecha fecha={fecha} onCambiar={onCambiarFecha} />
+
+      {citaManual.agendada && <CodigoDeLaCitaManual agendada={citaManual.agendada} onCerrar={citaManual.cerrarCodigo} />}
+
+      {citaManual.borrador ? (
+        <FormularioDeCitaManual
+          borrador={citaManual.borrador}
+          servicios={serviciosActivos}
+          guardando={citaManual.guardando}
+          errores={citaManual.errores}
+          onCambiar={citaManual.cambiar}
+          onEnviar={() => void agendarYMostrar()}
+          onCancelar={citaManual.cancelar}
+        />
+      ) : (
+        <div className="acciones-panel">
+          <button type="button" className="boton-principal" onClick={() => citaManual.abrir(fecha)}>
+            + Nueva cita
+          </button>
+        </div>
+      )}
 
       <EstadoDeConsulta cargando={cargando} error={error} onReintentar={recargar}>
         <dl className="cifras">

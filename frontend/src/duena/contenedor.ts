@@ -5,6 +5,7 @@
 
 import { URL_DE_LA_API } from '../compartido/configuracion.ts'
 import { ClienteHttp } from '../compartido/http/clienteHttp.ts'
+import { AgendarCitaManual } from './features/agenda/AgendarCitaManual.ts'
 import { CambiarEstadoDeCita } from './features/agenda/CambiarEstadoDeCita.ts'
 import { RepositorioAgendaHttp } from './features/agenda/repositorioAgenda.ts'
 import type { RepositorioAgenda } from './features/agenda/repositorioAgenda.ts'
@@ -42,6 +43,7 @@ export interface ContenedorDuena {
   cerrarSesion: CerrarSesion
   repositorioAgenda: RepositorioAgenda
   cambiarEstadoDeCita: CambiarEstadoDeCita
+  agendarCitaManual: AgendarCitaManual
   repositorioClientas: RepositorioClientas
   repositorioCatalogo: RepositorioCatalogo
   guardarServicio: GuardarServicio
@@ -78,6 +80,7 @@ function crearContenedor(urlBase: string): ContenedorDuena {
     cerrarSesion: new CerrarSesion(repositorioSesion),
     repositorioAgenda,
     cambiarEstadoDeCita: new CambiarEstadoDeCita(repositorioAgenda),
+    agendarCitaManual: new AgendarCitaManual(repositorioAgenda),
     repositorioClientas: new RepositorioClientasHttp(http),
     repositorioCatalogo,
     guardarServicio: new GuardarServicio(repositorioCatalogo),

@@ -144,6 +144,12 @@ export interface CitaDelPanelDTO extends CitaDelHistorialDTO {
   clienta: ClientaDTO
 }
 
+// Respuesta de POST /panel/citas: la cita que agendo la duena y, por unica
+// vez, el codigo de consulta para pasarselo a la clienta.
+export interface CitaManualAgendadaDTO extends CitaDelPanelDTO {
+  codigoDeConsulta: string
+}
+
 export interface CambioDeEstadoDTO {
   estado: EstadoCita
 }

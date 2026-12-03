@@ -800,6 +800,34 @@
   background: color-mix(in srgb, var(--color-rose) 35%, var(--color-surface));
 }
 
+/* Un enlace que se ve como los botones de contorno (por ejemplo, WhatsApp). */
+.boton-enlace {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  border: 1px solid var(--color-gold);
+  border-radius: 999px;
+  padding: 8px 18px;
+  color: var(--color-ink);
+  font-size: 15px;
+  text-decoration: none;
+  transition: background 0.2s, color 0.2s;
+}
+
+.boton-enlace:hover {
+  background: var(--color-gold);
+  color: var(--color-on-gold);
+}
+
+/* El codigo de la cita agendada a mano: grande y facil de dictar. */
+.codigo-cita-manual__codigo {
+  font: 600 clamp(24px, 6vw, 32px) / 1.2 var(--fuente-texto);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.12em;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
 .aviso-panel__lista {
   margin: 0;
   padding-left: 20px;

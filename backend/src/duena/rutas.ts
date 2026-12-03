@@ -8,6 +8,8 @@
 //   averiguar que rutas existen (todo responde 401, tambien lo inexistente).
 
 import { Router } from 'express';
+import type { CitaAgendada, SolicitudDeCita } from '../compartido/citas/agendamiento';
+import { leerSolicitudDeCita } from '../compartido/citas/entradaDeCita';
 import type { CitaRegistrada } from '../compartido/citas/repositorioCitas';
 import type { Cliente } from '../compartido/clientes/repositorioClientes';
 import type { EstadoCita } from '../compartido/dominio/citas';
@@ -40,6 +42,7 @@ export interface DependenciasDeLaDuena {
   verificarSesion: VerificadorDeSesion;
   cerrarSesion: { ejecutar(sesion: SesionDeDuena): Promise<void> };
   cambiarEstadoDeCita: { ejecutar(citaId: number, estado: EstadoCita): Promise<CitaRegistrada> };
+  agendarCitaManual: { ejecutar(solicitud: SolicitudDeCita): Promise<CitaAgendada> };
   citas: {
     listarEntre(desde: string, hasta: string): Promise<CitaRegistrada[]>;
     listarPorCliente(clienteId: number): Promise<CitaRegistrada[]>;
@@ -78,7 +81,7 @@ export function crearRutasDeLaDuena(dependencias: DependenciasDeLaDuena, cookie:
 
 // Solo se monta detras de `requiereSesion`: aqui todas las rutas ya tienen sesion.
 function crearRutasDelPanel(dependencias: DependenciasDeLaDuena, cookie: CookieDeSesion): Router {
-  const { cerrarSesion, cambiarEstadoDeCita, citas, clientes } = dependencias;
+  const { cerrarSesion, cambiarEstadoDeCita, agendarCitaManual, citas, clientes } = dependencias;
   const panel = Router();
 
   // ----- Sesion -----
@@ -107,6 +110,13 @@ function crearRutasDelPanel(dependencias: DependenciasDeLaDuena, cookie: CookieD
     const { desde, hasta } = leerRangoDeFechas(peticion.query.desde, peticion.query.hasta, DIAS_MAXIMOS_POR_CONSULTA);
     const encontradas = await citas.listarEntre(desde, hasta);
     respuesta.json(encontradas.map(aCitaDelPanel));
+  });
+
+  // La cita de una clienta que llamo por telefono. Es la unica vez que el
+  // codigo de consulta sale del servidor: la duena se lo pasa a la clienta.
+  panel.post('/citas', async (peticion, respuesta) => {
+    const { cita, codigoDeConsulta } = await agendarCitaManual.ejecutar(leerSolicitudDeCita(peticion.body));
+    respuesta.status(201).json({ ...aCitaDelPanel(cita), codigoDeConsulta });
   });
 
   panel.get('/citas/pendientes', async (_peticion, respuesta) => {

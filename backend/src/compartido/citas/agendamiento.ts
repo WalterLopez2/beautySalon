@@ -21,6 +21,14 @@ import { hashDeCodigo } from '../seguridad/codigosDeConsulta';
 import type { Servicio } from '../servicios/repositorioServicios';
 import type { CitaRegistrada, FranjaOcupada, NuevaCita } from './repositorioCitas';
 
+// Lo que llega para agendar, venga de la clienta o de la duena.
+export interface SolicitudDeCita {
+  servicioId: number;
+  fecha: string; // YYYY-MM-DD
+  inicio: string; // HH:MM
+  contacto: DatosCliente;
+}
+
 // Solo lo que agendar necesita de cada repositorio (Interface Segregation):
 // en las pruebas basta con implementar estos metodos.
 export interface RepositoriosDeAgendamiento {

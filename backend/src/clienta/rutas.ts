@@ -10,15 +10,8 @@ import { LARGO_MAXIMO } from '../compartido/dominio/limitesDeDatos';
 import type { LogoDelSalon } from '../compartido/dominio/logoDelSalon';
 import { esTelefonoValido, normalizarTelefono, TELEFONO_INVALIDO } from '../compartido/dominio/telefono';
 import { DatosInvalidos, NoEncontrado } from '../compartido/errores';
-import {
-  leerCampos,
-  leerCorreoOpcional,
-  leerFecha,
-  leerHora,
-  leerIdentificador,
-  leerObjeto,
-  leerTexto,
-} from '../compartido/http/entrada';
+import { leerSolicitudDeCita } from '../compartido/citas/entradaDeCita';
+import { leerCampos, leerFecha, leerIdentificador, leerObjeto, leerTexto } from '../compartido/http/entrada';
 import { sinCache } from '../compartido/seguridad/cabecerasDeSeguridad';
 import { hashDeCodigo } from '../compartido/seguridad/codigosDeConsulta';
 import type { LimitadorPorIp } from '../compartido/seguridad/LimitadorPorIp';
@@ -114,24 +107,6 @@ export function crearRutasDeLaClienta(dependencias: DependenciasDeLaClienta): Ro
 // Con `trust proxy` configurado, Express ya resuelve la IP real del cliente.
 function ipDe(peticion: Request): string {
   return peticion.ip ?? 'desconocida';
-}
-
-function leerSolicitudDeCita(cuerpo: unknown): SolicitudDeCita {
-  const solicitud = leerObjeto(cuerpo, 'la cita');
-
-  return leerCampos<SolicitudDeCita>({
-    servicioId: () => leerIdentificador(solicitud.servicioId, 'servicioId'),
-    fecha: () => leerFecha(solicitud.fecha, 'fecha'),
-    inicio: () => leerHora(solicitud.inicio, 'inicio'),
-    contacto: () => {
-      const contacto = leerObjeto(solicitud.contacto, 'contacto');
-      return leerCampos({
-        nombre: () => leerTexto(contacto.nombre, 'nombre', LARGO_MAXIMO.nombre),
-        telefono: () => leerTexto(contacto.telefono, 'telefono', LARGO_MAXIMO.telefono),
-        correo: () => leerCorreoOpcional(contacto.correo, 'correo'),
-      });
-    },
-  });
 }
 
 function leerConsultaDeHistorial(cuerpo: unknown): ConsultaDeHistorial {

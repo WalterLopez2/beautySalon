@@ -8,6 +8,7 @@ import { ConsultarAgendaDelDia } from './clienta/ConsultarAgendaDelDia';
 import { ConsultarSalon } from './clienta/ConsultarSalon';
 import type { BaseDeDatos } from './compartido/baseDeDatos/baseDeDatos';
 import { RepositorioBloqueos } from './compartido/bloqueos/repositorioBloqueos';
+import type { EjecutarEnTransaccion } from './compartido/citas/agendamiento';
 import { RepositorioCitas } from './compartido/citas/repositorioCitas';
 import { VencerCitasPendientes } from './compartido/citas/VencerCitasPendientes';
 import { RepositorioClientes } from './compartido/clientes/repositorioClientes';
@@ -24,6 +25,7 @@ import { RepositorioUsuarias } from './duena/autenticacion/repositorioUsuarias';
 import { EmisorDeTokens } from './duena/autenticacion/tokens';
 import { CerrarSesion, VerificarSesion } from './duena/autenticacion/VerificarSesion';
 import { CambiarEstadoDeCita } from './duena/CambiarEstadoDeCita';
+import { AgendarCitaManual } from './duena/citas/AgendarCitaManual';
 import { CrearBloqueo } from './duena/configuracion/CrearBloqueo';
 import { GuardarHorario } from './duena/configuracion/GuardarHorario';
 import { CrearPregunta } from './duena/preguntas/CrearPregunta';
@@ -50,7 +52,8 @@ export function crearDependencias(baseDeDatos: BaseDeDatos, configuracion: Confi
 
   // Los casos de uso que escriben en varias tablas reciben repositorios
   // atados a una misma transaccion.
-  const agendarCita = new AgendarCita((trabajo) =>
+  // La clienta y la duena agendan con los mismos repositorios en transaccion.
+  const agendarEnTransaccion: EjecutarEnTransaccion = (trabajo) =>
     baseDeDatos.transaccion((consultor) =>
       trabajo({
         horario: new RepositorioHorario(consultor),
@@ -59,8 +62,8 @@ export function crearDependencias(baseDeDatos: BaseDeDatos, configuracion: Confi
         clientes: new RepositorioClientes(consultor),
         citas: new RepositorioCitas(consultor),
       }),
-    ),
-  );
+    );
+  const agendarCita = new AgendarCita(agendarEnTransaccion);
   const guardarHorario = new GuardarHorario((trabajo) =>
     baseDeDatos.transaccion((consultor) => trabajo(new RepositorioHorario(consultor))),
   );
@@ -92,6 +95,7 @@ export function crearDependencias(baseDeDatos: BaseDeDatos, configuracion: Confi
       verificarSesion: new VerificarSesion(tokens, usuarias),
       cerrarSesion: new CerrarSesion(usuarias),
       cambiarEstadoDeCita: new CambiarEstadoDeCita(citas),
+      agendarCitaManual: new AgendarCitaManual(agendarEnTransaccion),
       citas,
       clientes,
       configuracion: { servicios, horario, salon, guardarHorario, logo },

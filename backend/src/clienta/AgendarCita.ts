@@ -19,8 +19,8 @@ import {
   revisarQueEsteLibre,
   type CitaAgendada,
   type EjecutarEnTransaccion,
+  type SolicitudDeCita,
 } from '../compartido/citas/agendamiento';
-import type { DatosCliente } from '../compartido/clientes/repositorioClientes';
 import { horaAMinutos } from '../compartido/dominio/citas';
 import { esDemasiadoLejos, momentoEn, respetaElIntervalo } from '../compartido/dominio/horario';
 import { esTelefonoValido, normalizarTelefono, TELEFONO_INVALIDO } from '../compartido/dominio/telefono';
@@ -31,14 +31,8 @@ export {
   type CitaAgendada,
   type EjecutarEnTransaccion,
   type RepositoriosDeAgendamiento,
+  type SolicitudDeCita,
 } from '../compartido/citas/agendamiento';
-
-export interface SolicitudDeCita {
-  servicioId: number;
-  fecha: string; // YYYY-MM-DD
-  inicio: string; // HH:MM
-  contacto: DatosCliente;
-}
 
 // No dice cuantas citas hay ni que el problema es el telefono: quien escribe
 // un telefono ajeno no tiene por que enterarse de eso.

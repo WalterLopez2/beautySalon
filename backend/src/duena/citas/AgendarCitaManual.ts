@@ -21,20 +21,16 @@ import {
   revisarQueEsteLibre,
   type CitaAgendada,
   type EjecutarEnTransaccion,
+  type SolicitudDeCita,
 } from '../../compartido/citas/agendamiento';
-import type { DatosCliente } from '../../compartido/clientes/repositorioClientes';
 import { horaAMinutos } from '../../compartido/dominio/citas';
 import { momentoEn } from '../../compartido/dominio/horario';
 import { esTelefonoValido, normalizarTelefono, TELEFONO_INVALIDO } from '../../compartido/dominio/telefono';
 import { DatosInvalidos } from '../../compartido/errores';
 import { generarCodigoDeConsulta } from '../../compartido/seguridad/codigosDeConsulta';
 
-export interface SolicitudDeCitaManual {
-  servicioId: number;
-  fecha: string; // YYYY-MM-DD
-  inicio: string; // HH:MM
-  contacto: DatosCliente;
-}
+// Los mismos datos que pide la pagina publica.
+export type SolicitudDeCitaManual = SolicitudDeCita;
 
 export interface OpcionesDeAgendarCitaManual {
   reloj?: () => Date;

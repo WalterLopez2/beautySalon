@@ -512,7 +512,8 @@ describe('API del panel (duena)', () => {
       const respuesta = await pedir('/panel/citas', conJson('POST', sinDatos, tokenNuevo()));
 
       expect(respuesta.status).toBe(400);
-      expect((await respuesta.json()).errores.length).toBeGreaterThanOrEqual(4);
+      // Servicio, fecha, hora, nombre y telefono: uno por cada campo malo.
+      expect((await respuesta.json()).errores).toHaveLength(5);
     });
 
     it('responde 409 si la hora ya esta ocupada', async () => {

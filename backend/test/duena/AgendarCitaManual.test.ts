@@ -194,7 +194,8 @@ describe('AgendarCitaManual', () => {
     it('una hora que ya paso', async () => {
       const { caso, repositorios } = crearEscenario();
 
-      await expect(caso.ejecutar({ ...solicitud, inicio: '07:45' })).rejects.toBeInstanceOf(DatosInvalidos);
+      // Ayer a las 10:00: dentro del horario, solo se rechaza por haber pasado.
+      await expect(caso.ejecutar({ ...solicitud, fecha: '2026-11-09' })).rejects.toThrow('ya pasaron');
       expect(repositorios.citas.crear).not.toHaveBeenCalled();
     });
 

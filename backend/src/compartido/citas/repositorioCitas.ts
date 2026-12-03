@@ -44,6 +44,9 @@ export interface NuevaCita {
   precio: number;
   nombreEscrito: string;
   codigoHash: string; // hash del codigo de consulta que recibe la clienta
+  // Sin estado nace pendiente (la de la pagina). La que agenda la duena ya
+  // nace confirmada: ella hablo con la clienta.
+  estado?: 'confirmada';
 }
 
 interface FilaCita {
@@ -125,8 +128,8 @@ export class RepositorioCitas {
   private async insertar(cita: NuevaCita): Promise<number> {
     const resultado = await this.baseDeDatos.query<{ id: number }>(
       `INSERT INTO citas
-         (cliente_id, servicio_id, fecha, inicio_min, duracion_min, precio, nombre_escrito, codigo_hash)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         (cliente_id, servicio_id, fecha, inicio_min, duracion_min, precio, nombre_escrito, codigo_hash, estado)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
        RETURNING id`,
       [
         cita.clienteId,
@@ -137,6 +140,7 @@ export class RepositorioCitas {
         cita.precio,
         cita.nombreEscrito,
         cita.codigoHash,
+        cita.estado ?? 'pendiente',
       ],
     );
     return resultado.rows[0].id;

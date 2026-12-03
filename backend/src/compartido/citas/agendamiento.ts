@@ -138,13 +138,14 @@ export interface DatosParaRegistrar {
   fecha: string;
   inicioMin: number;
   nombreEscrito: string;
+  estado?: NuevaCita['estado']; // sin estado nace pendiente
 }
 
 // Guarda la cita con el hash de un codigo nuevo y devuelve el codigo, que no
 // se vuelve a poder leer.
 export async function registrarCita(
   citas: RepositoriosDeAgendamiento['citas'],
-  { clienta, servicio, fecha, inicioMin, nombreEscrito }: DatosParaRegistrar,
+  { clienta, servicio, fecha, inicioMin, nombreEscrito, estado }: DatosParaRegistrar,
   generarCodigo: () => string,
 ): Promise<CitaAgendada> {
   const codigoDeConsulta = generarCodigo();
@@ -157,6 +158,7 @@ export async function registrarCita(
     precio: servicio.precio,
     nombreEscrito,
     codigoHash: hashDeCodigo(codigoDeConsulta),
+    ...(estado && { estado }),
   });
   return { cita, codigoDeConsulta };
 }

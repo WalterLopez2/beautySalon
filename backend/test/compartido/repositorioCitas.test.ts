@@ -46,3 +46,24 @@ describe('RepositorioCitas: la base rechaza un cruce', () => {
     await expect(repositorioQueFallaCon('42P01').crear(nueva)).rejects.toThrow('rechazado por PostgreSQL');
   });
 });
+
+describe('RepositorioCitas: estado con que nace la cita', () => {
+  // Solo interesa el INSERT: la lectura de la cita creada no encuentra nada.
+  async function estadoInsertado(cambios: Partial<NuevaCita>) {
+    const query = vi.fn(async (_sql: string, _valores?: unknown[]) => ({ rows: [{ id: 1 }], rowCount: 1 }));
+    const nueva = { clienteId: 7, servicioId: 1, fecha: '2026-12-01', inicioMin: 600, duracionMin: 60, precio: 250, nombreEscrito: 'Ana', codigoHash: 'hash', ...cambios } as NuevaCita;
+    await new RepositorioCitas({ query } as Consultor).crear(nueva).catch(() => {});
+
+    const [sql, valores] = query.mock.calls[0];
+    const columnas = /\(([^)]+)\)\s*VALUES/.exec(sql)![1].split(',').map((columna) => columna.trim());
+    return valores![columnas.indexOf('estado')];
+  }
+
+  it('la que pide la clienta nace pendiente', async () => {
+    expect(await estadoInsertado({})).toBe('pendiente');
+  });
+
+  it('la que agenda la duena nace confirmada', async () => {
+    expect(await estadoInsertado({ estado: 'confirmada' })).toBe('confirmada');
+  });
+});

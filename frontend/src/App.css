@@ -20,3 +20,13 @@
   text-decoration: none;
   cursor: pointer;
 }
+
+/* En un celular chico, 30% de la pantalla vacia arriba empuja el mensaje y
+   su boton hacia abajo: se acerca al centro. Mismo corte que el resto del
+   sitio para celulares (600px). */
+@media (max-width: 600px) {
+  .pantalla-de-carga,
+  .pantalla-de-error {
+    padding-top: 18vh;
+  }
+}

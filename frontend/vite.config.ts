@@ -18,6 +18,10 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react(), politicaDeContenido(urlDeLaApi)],
     build: {
+      // Celulares de hace algunos anios (iOS 15 / Safari 15): sin esto, Vite
+      // reescribe "max-width: 600px" como "width <= 600px", que esos
+      // navegadores no entienden, y ningun breakpoint se aplicaria.
+      cssTarget: ['chrome100', 'firefox100', 'safari15'],
       rollupOptions: {
         // Dos paginas con la misma aplicacion: la publica y el panel, que
         // llega con su login escrito en el HTML (ver panel.html).

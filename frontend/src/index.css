@@ -26,10 +26,16 @@
   --fuente-firma: 'Pinyon Script', 'Segoe Script', 'Apple Chancery', cursive;
 }
 
-/* Modo oscuro: se activa solo cuando el celular o la compu lo usan. Solo
-   cambian los colores; las vistas ya los toman de aqui y no se tocan. */
+/* Modo oscuro. Solo cambian los colores; las vistas ya los toman de aqui y
+   no se tocan. Se activa:
+   - cuando el celular o la compu lo usan, salvo que la duena eligio Claro
+     en el panel (<html data-tema="claro">);
+   - siempre que eligio Oscuro (<html data-tema="oscuro">).
+   La pagina publica no marca <html>: sigue al equipo.
+   CSS no deja compartir un bloque entre una @media y un selector: los colores
+   oscuros van dos veces. Si cambias uno, cambia el otro. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-tema='claro']) {
     --color-background: #231a13;
     --color-surface: #2d221a;
     --color-sand: #3a2c21;
@@ -41,6 +47,25 @@
     --color-line: #4d3b2c;
     --color-sombra: #000;
   }
+}
+
+:root[data-tema='oscuro'] {
+  color-scheme: dark;
+  --color-background: #231a13;
+  --color-surface: #2d221a;
+  --color-sand: #3a2c21;
+  --color-ink: #f3e9d6;
+  --color-muted: #c4b199;
+  --color-gold: #d3b057;
+  --color-on-gold: #2a1d12;
+  --color-rose: #5a3f3b;
+  --color-line: #4d3b2c;
+  --color-sombra: #000;
+}
+
+/* Los controles del navegador (calendario, barras de scroll) siguen al tema elegido. */
+:root[data-tema='claro'] {
+  color-scheme: light;
 }
 
 html {

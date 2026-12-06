@@ -4,6 +4,8 @@ Sistema web de gestión de citas y clientas para un salón de belleza en Chamele
 
 **Código de verificación:** `LEARN-CAP-64CE7E9E`
 
+**En producción:** https://beautysalon-ihkb.onrender.com · panel de la dueña en [`/panel`](https://beautysalon-ihkb.onrender.com/panel) · salud de la API en [`/api/salud`](https://beautysalon-ihkb.onrender.com/api/salud). Cómo se despliega: [`docs/despliegue.md`](docs/despliegue.md).
+
 ## El problema
 
 El salón llevaba todo (citas, clientas, cobros) en Excel y hojas sueltas. No había un orden único: las citas se cruzaban, era difícil saber cuánto se vendió en la semana y el negocio no tenía presencia pública para que nuevas clientas pudieran agendar.
@@ -51,8 +53,12 @@ Una aplicación web con dos vistas:
 | Frontend: lógica de las dos vistas (dominio, casos de uso, hooks) | ✅ Listo y probado |
 | Página de la clienta (portada, carta, calendario, horario, esencia, preguntas, logo, pie con contacto y redes, modo oscuro) | ✅ Lista |
 | Panel: login, agenda, clientas, servicios, horario, días libres, ingresos, Mi salón y preguntas | ✅ Listo |
-| Panel: pantalla de inicio y cita agendada a mano | 🚧 Próximo |
+| Panel: cita agendada a mano (clienta que llamó por teléfono) | ✅ Lista |
+| Panel: pantalla de inicio | 🚧 Próximo |
+| Instalable como app (PWA) y abre sin internet | ✅ Listo |
 | Pruebas automáticas (unitarias, integración, componentes y E2E) | ✅ En el CI |
+| Docker y docker compose, probados en el CI | ✅ Listo |
+| Publicado en Render + Neon, con deploy solo si el CI está en verde | ✅ [En producción](https://beautysalon-ihkb.onrender.com) |
 
 ## Seguridad
 
@@ -92,6 +98,8 @@ La imagen está en su propia tabla: `GET /salon` solo dice qué versión hay, y 
 - **Pruebas:** Vitest, Testing Library + jsdom (componentes) y Playwright (E2E)
 - **Gestor de paquetes:** pnpm (workspace con `frontend/` y `backend/`)
 - **CI:** GitHub Actions
+- **Contenedores:** Docker y docker compose
+- **Producción:** Render (un servicio Docker) y Neon (PostgreSQL)
 
 ## Estructura del proyecto
 
@@ -131,6 +139,10 @@ beautySalon/
 Además, cada regla vive en un solo lugar (DRY): la cuadrícula del mes (`semanasDelMes`, en `compartido`) la usan el calendario de la clienta y la agenda de la dueña, y "una cita cancelada o vencida ya no ocupa lugar" está solo en `Cita.ocupaLugar()`.
 
 ## Cómo correrlo
+
+**Con Docker** (lo más rápido): copiá `.env.example` a `.env`, completá las claves y corré `docker compose up --build`. Queda en http://localhost:8080, con su propia base de datos.
+
+**Sin Docker**, paso a paso:
 
 Requisitos: Node.js 22 o superior, pnpm y PostgreSQL 18.
 
@@ -270,25 +282,17 @@ En 2012, Knight Capital perdió 440 millones de dólares en 45 minutos: un servi
 - **El CI bloquea lo que falla:** en cada push y pull request corren la revisión de secretos, las pruebas del backend y del frontend, el lint, el build y la prueba E2E. Nada roto llega a `main`.
 - **Las pruebas se comprobaron rompiendo el código a propósito:** si un cambio no hace fallar ninguna prueba, falta una prueba.
 
-## Antes de publicar
+## En producción
 
-Arrancá la API con `pnpm --filter backend start`: ese comando (igual que `NODE_ENV=production`) no deja arrancar sin HTTPS.
+Todo el detalle está en [`docs/despliegue.md`](docs/despliegue.md). Lo esencial:
 
-En el `.env` del servidor:
-
-- `PROXIES_DE_CONFIANZA=1` (o la cantidad de proxies delante de la API), para que los límites por IP funcionen detrás del hosting.
-- `SOLO_HTTPS=true` cuando la API se sirva por HTTPS. Necesita `PROXIES_DE_CONFIANZA` de 1 o más; si no, la API no arranca.
-- `DIRECCION_DE_ESCUCHA`: por defecto `127.0.0.1` (proxy en la misma máquina). Hostings como Render o contenedores piden `0.0.0.0`.
-- El puerto de la API solo debe ser alcanzable a través del proxy: quien llegue directo podría falsificar su IP y el protocolo (`X-Forwarded-*`).
-- `DB_SSL=true` cuando PostgreSQL esté en otro servidor, para que los datos de las clientas viajen cifrados entre la API y la base. Se verifica el certificado del servidor, así que el proveedor debe usar uno válido.
-
-En el hosting del frontend:
-
-- Redirigir HTTP a HTTPS, para que nadie llegue a escribir datos en una página sin cifrar.
-- Servir `index.html` en `/panel` (la app decide qué vista mostrar).
-- Servir la API en el **mismo dominio**, bajo `/api` (con un proxy o rewrite). La sesión es una cookie y la API no habilita CORS: desde otro dominio no funciona.
-- La `Content-Security-Policy` ya viene dentro de `index.html` al compilar (`pnpm build`).
-- Enviar el encabezado `Content-Security-Policy: frame-ancestors 'none'` (o `X-Frame-Options: DENY`), para que nadie meta la página dentro de un `<iframe>`. Esa regla no se puede poner en `index.html`: tiene que venir del hosting.
+- **Un solo servicio en Render:** la API también sirve la página, así comparten dominio (lo pide la cookie de sesión) y hay un solo proxy delante (`PROXIES_DE_CONFIANZA=1`), para que los límites por IP vean la IP real.
+- **Solo HTTPS:** HTTP redirige a HTTPS, la API exige `SOLO_HTTPS=true` en producción (sin eso no arranca) y manda HSTS.
+- **Base en Neon con SSL** y el certificado verificado (`DB_SSL=true`): los datos de las clientas viajan cifrados.
+- **Migraciones al arrancar:** si una falla, la API no arranca y queda la versión anterior.
+- **Deploy solo con el CI en verde** (`autoDeployTrigger: checksPass` en `render.yaml`).
+- **Secretos fuera del repo:** los de Neon se cargan a mano en Render y `TOKEN_SECRETO` lo genera Render.
+- **La página:** CSP en `index.html` y `panel.html`, `frame-ancestors 'none'` y `X-Frame-Options: DENY` desde el servidor, 404 real para lo que no existe, `robots.txt` que no indexa `/panel` ni `/api/`, y un service worker que **nunca** guarda nada de `/api`.
 
 ## Autor
 

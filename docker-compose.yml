@@ -1,0 +1,88 @@
+# Todo el salon en tu computadora con un solo comando, en contenedores:
+#
+#   1. Copia .env.example a .env (en esta carpeta) y completa las claves.
+#   2. docker compose up --build
+#   3. Abre http://localhost:8080 (la pagina) y http://localhost:8080/panel.
+#   4. Para crear la cuenta de la duena:
+#        docker compose run --rm -e DUENA_CONTRASENA=... api node_modules/.bin/tsx src/scripts/crearDuena.ts usuario Nombre
+#
+# La base de datos es la de este compose (un volumen de Docker), nunca la tuya:
+# las migraciones se aplican solas al levantar. Para borrar todo y empezar de
+# cero: docker compose down -v
+#
+# Modo local: HTTP sin HTTPS. En el hosting la API corre en modo produccion.
+
+name: beautysalon
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME:-beautysalon}
+      POSTGRES_USER: ${DB_USER:?Falta DB_USER en .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en .env}
+    volumes:
+      - datos-del-salon:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    # Sin puertos publicados: solo la API llega a la base, por la red interna.
+
+  # Corre una vez: pone la base al dia con backend/migraciones y termina.
+  migraciones:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: beautysalon-api
+    command: ['node_modules/.bin/tsx', 'src/scripts/prepararBaseDeDatos.ts']
+    environment: &base-de-datos
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-beautysalon}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_SSL: 'false'
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: 'no'
+
+  api:
+    # La misma imagen que migraciones; Docker reutiliza lo ya construido.
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: beautysalon-api
+    # Modo local (sin --produccion): HTTP, porque aqui no hay certificado.
+    command: ['node_modules/.bin/tsx', 'src/index.ts']
+    environment:
+      <<: *base-de-datos
+      TOKEN_SECRETO: ${TOKEN_SECRETO:?Falta TOKEN_SECRETO en .env (minimo 32 caracteres)}
+      DURACION_SESION_HORAS: ${DURACION_SESION_HORAS:-12}
+      # Solo se llega por nginx (el servicio web): un proxy de confianza.
+      PROXIES_DE_CONFIANZA: '1'
+      SOLO_HTTPS: 'false'
+    depends_on:
+      migraciones:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    # Sin puertos publicados: se entra por la pagina, en /api.
+
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    environment:
+      API_UPSTREAM: api:3000
+    ports:
+      # Solo desde esta computadora, no desde la red de la casa o el trabajo.
+      - '127.0.0.1:8080:8080'
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  datos-del-salon:

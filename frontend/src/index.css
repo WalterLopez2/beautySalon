@@ -8,15 +8,19 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
-  --color-background: #fffbf0;
-  --color-surface: #fff;
-  --color-sand: #efe4cd;
+  /* Modo claro en blanco hueso: un blanco calido y apagado, sin el tono
+     amarillo de antes. Las tarjetas (surface) van un poco mas claras que el
+     fondo para que se distingan. Los textos pasan WCAG AA (4,5) sobre el
+     fondo, las tarjetas y la arena. */
+  --color-background: #f7f4ee;
+  --color-surface: #fdfcf9;
+  --color-sand: #efeae0;
   --color-ink: #4a3324;
   --color-muted: #7d6553;
   --color-gold: #8a6a17;
   --color-on-gold: #fff;
   --color-rose: #ecd0cb;
-  --color-line: #e4d6b8;
+  --color-line: #e2d9c8;
   --color-abierto: #5fa36b;
   --color-whatsapp: #25a45a;
   --color-sombra: #4a3324;

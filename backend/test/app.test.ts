@@ -988,6 +988,7 @@ describe('La pagina compilada (un solo servicio en produccion)', () => {
   const carpeta = mkdtempSync(join(tmpdir(), 'pagina-del-salon-'));
   mkdirSync(join(carpeta, 'assets'));
   writeFileSync(join(carpeta, 'index.html'), '<!doctype html><div id="root">pagina del salon</div>');
+  writeFileSync(join(carpeta, 'panel.html'), '<!doctype html><div id="root">login del panel</div>');
   writeFileSync(join(carpeta, 'assets', 'index-AbC123.js'), 'console.log("salon")');
 
   let servidorConPagina: Server;
@@ -1004,12 +1005,24 @@ describe('La pagina compilada (un solo servicio en produccion)', () => {
     rmSync(carpeta, { recursive: true, force: true });
   });
 
-  it.each(['/', '/panel', '/panel/agenda'])('GET %s devuelve la pagina: las rutas las resuelve React', async (ruta) => {
-    const respuesta = await fetch(`${raiz}${ruta}`);
+  it('GET / devuelve la pagina publica', async () => {
+    const respuesta = await fetch(`${raiz}/`);
 
     expect(respuesta.status).toBe(200);
     expect(respuesta.headers.get('content-type')).toContain('text/html');
     expect(await respuesta.text()).toContain('pagina del salon');
+  });
+
+  // panel.html ya trae el formulario de login escrito: sin JavaScript (un
+  // buscador, un verificador) se ve el login, nunca datos. Al cargar, React
+  // lo reemplaza por el de verdad.
+  it.each(['/panel', '/panel/', '/panel/agenda'])('GET %s devuelve el panel, que llega con su login', async (ruta) => {
+    const respuesta = await fetch(`${raiz}${ruta}`);
+
+    expect(respuesta.status).toBe(200);
+    expect(respuesta.headers.get('content-type')).toContain('text/html');
+    expect(respuesta.headers.get('cache-control')).toBe('no-cache');
+    expect(await respuesta.text()).toContain('login del panel');
   });
 
   it.each(['/no-existe', '/panelx', '/admin', '/wp-login.php', '/panel-viejo/agenda'])(

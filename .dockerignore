@@ -1,0 +1,27 @@
+# Lo que NUNCA entra a una imagen de Docker. Menos archivos = imagen mas
+# chica, construccion mas rapida y ningun secreto por accidente.
+
+# Secretos: las variables las pone el hosting o docker compose.
+**/.env
+**/.env.*
+!**/.env.example
+
+# Se instalan o se generan dentro de la imagen.
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+
+# Pruebas y sus resultados: no se ejecutan en produccion.
+**/test
+**/e2e
+**/test-results
+**/playwright-report
+**/coverage
+**/.vitest
+
+# Historial y configuracion local.
+.git
+.github
+**/.vscode
+docs
+*.md

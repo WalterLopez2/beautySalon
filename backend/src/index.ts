@@ -17,6 +17,7 @@ const baseDeDatos = new BaseDeDatosPostgres(new pg.Pool(configuracion.baseDeDato
 const app = crearApp(crearDependencias(baseDeDatos, configuracion), {
   proxiesDeConfianza: configuracion.proxiesDeConfianza,
   soloHttps: configuracion.soloHttps,
+  carpetaDeLaPagina: configuracion.carpetaDeLaPagina,
 });
 
 const vencimiento = crearVencimientoDeCitas(baseDeDatos);

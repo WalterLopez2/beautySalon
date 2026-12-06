@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { leerConfiguracion, leerConfiguracionDeBaseDeDatos } from '../src/configuracion';
 
@@ -105,5 +108,36 @@ describe('Tiempos maximos con la base de datos', () => {
 
     expect(connectionTimeoutMillis).toBe(5_000);
     expect(query_timeout).toBe(10_000);
+  });
+});
+
+describe('Carpeta de la pagina (un solo servicio en el hosting)', () => {
+  function carpetaCon(CARPETA_DE_LA_PAGINA?: string) {
+    return leerConfiguracion({ ...ENTORNO_MINIMO, TOKEN_SECRETO: 's'.repeat(32), CARPETA_DE_LA_PAGINA })
+      .carpetaDeLaPagina;
+  }
+
+  it('sin la variable la API no sirve ninguna pagina (tu computadora)', () => {
+    expect(carpetaCon()).toBeUndefined();
+    expect(carpetaCon('  ')).toBeUndefined();
+  });
+
+  it('acepta una carpeta con el build (index.html)', () => {
+    const carpeta = mkdtempSync(join(tmpdir(), 'build-'));
+    writeFileSync(join(carpeta, 'index.html'), '<!doctype html>');
+    try {
+      expect(carpetaCon(` ${carpeta} `)).toBe(carpeta);
+    } finally {
+      rmSync(carpeta, { recursive: true, force: true });
+    }
+  });
+
+  it('no arranca si la carpeta no tiene index.html: mejor eso que un sitio en blanco', () => {
+    const vacia = mkdtempSync(join(tmpdir(), 'sin-build-'));
+    try {
+      expect(() => carpetaCon(vacia)).toThrow('no tiene index.html');
+    } finally {
+      rmSync(vacia, { recursive: true, force: true });
+    }
   });
 });

@@ -2,7 +2,9 @@
 // importante, el servidor no arranca y dice exactamente que falta, en vez de
 // fallar mas tarde con un error confuso.
 
+import { existsSync } from 'node:fs';
 import { isIP } from 'node:net';
+import { join } from 'node:path';
 import type { PoolConfig } from 'pg';
 
 export interface Configuracion {
@@ -13,6 +15,8 @@ export interface Configuracion {
   duracionDeSesionMs: number;
   proxiesDeConfianza: number; // 0 en tu computadora; 1 o mas detras de un hosting
   soloHttps: boolean;
+  // Carpeta con el build del frontend; sin ella la API no sirve la pagina.
+  carpetaDeLaPagina?: string;
 }
 
 type Entorno = Record<string, string | undefined>;
@@ -46,7 +50,20 @@ export function leerConfiguracion(
     duracionDeSesionMs: leerNumero(entorno, 'DURACION_SESION_HORAS', 12) * MILISEGUNDOS_POR_HORA,
     proxiesDeConfianza,
     soloHttps: leerSoloHttps(entorno, proxiesDeConfianza, esProduccion),
+    carpetaDeLaPagina: leerCarpetaDeLaPagina(entorno),
   };
+}
+
+// Opcional: en el hosting la API tambien sirve la pagina. Si la carpeta no
+// tiene index.html (build olvidado, ruta mal escrita), mejor no arrancar que
+// publicar un sitio en blanco.
+function leerCarpetaDeLaPagina(entorno: Entorno): string | undefined {
+  const carpeta = entorno.CARPETA_DE_LA_PAGINA?.trim();
+  if (!carpeta) return undefined;
+  if (!existsSync(join(carpeta, 'index.html'))) {
+    throw new Error(`CARPETA_DE_LA_PAGINA (${carpeta}) no tiene index.html: compila el frontend o corrige la ruta.`);
+  }
+  return carpeta;
 }
 
 // Node escucha en HTTP y el HTTPS lo pone el proxy del hosting. Sin un proxy

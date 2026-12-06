@@ -1,0 +1,53 @@
+<!doctype html>
+<!--
+  Lo que llega al abrir /panel. Trae el formulario de login ya escrito: sin
+  JavaScript (un buscador, un verificador) se ve un login real y nunca datos,
+  que solo llegan desde /api/panel con una sesion valida. Al cargar, React lo
+  reemplaza por el formulario de verdad (FormularioDeLogin.tsx): si cambia
+  ese formulario, se cambia tambien aqui.
+-->
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icono-192.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- El panel es privado: no hay nada que buscar aqui. -->
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#fffbf0" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#231a13" media="(prefers-color-scheme: dark)" />
+    <title>Panel del salon</title>
+  </head>
+  <body>
+    <div id="root">
+      <main class="login">
+        <!-- method="post": si alguien envia antes de que cargue JavaScript, la
+             contrasena viaja en el cuerpo y nunca en la URL (historial, logs).
+             El servidor responde 404 a ese POST; con JavaScript, React manda
+             el login real a /api/auth/login. -->
+        <form class="login__tarjeta" method="post" action="/panel" aria-labelledby="titulo-login">
+          <h1 id="titulo-login" class="login__titulo">Panel del salon</h1>
+          <p class="login__introduccion">Entra para ver tu agenda y administrar tu salon.</p>
+
+          <label for="login-usuario" class="login__etiqueta">Usuario</label>
+          <input class="login__campo" id="login-usuario" name="usuario" autocomplete="username" required />
+
+          <label for="login-contrasena" class="login__etiqueta">Contrasena</label>
+          <input
+            class="login__campo"
+            id="login-contrasena"
+            name="contrasena"
+            type="password"
+            autocomplete="current-password"
+            required
+          />
+
+          <button type="submit" class="login__entrar">Entrar</button>
+        </form>
+      </main>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

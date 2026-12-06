@@ -1,0 +1,46 @@
+# nginx de la pagina del salon. ${API_UPSTREAM} lo completa la imagen al
+# arrancar (por ejemplo, api:3000 en docker compose).
+
+server {
+    listen 8080;
+    server_name _;
+    root /usr/share/nginx/html;
+
+    # No anunciar la version de nginx.
+    server_tokens off;
+
+    # La API: misma direccion /api, asi la cookie de sesion funciona sin CORS.
+    location /api/ {
+        proxy_pass http://${API_UPSTREAM};
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        # Se REEMPLAZA (no se agrega) lo que mando el navegador: nadie puede
+        # inventar su IP para saltarse los limites de intentos. La API confia
+        # en un solo proxy (PROXIES_DE_CONFIANZA=1).
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        # El logo pesa como mucho 300 KB; la API responde 413 si es mas.
+        client_max_body_size 400k;
+    }
+
+    # Archivos con huella en el nombre (index-B5Kg_j_w.js): si cambian, cambia
+    # el nombre, asi que el navegador los puede guardar para siempre.
+    location /assets/ {
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        try_files $uri =404;
+    }
+
+    # La pagina: /panel y cualquier otra ruta la resuelve React. index.html no
+    # se guarda en cache, para que siempre pida la version nueva.
+    location / {
+        try_files $uri /index.html;
+        add_header Cache-Control "no-cache" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "no-referrer" always;
+        # La CSP de index.html (meta) no puede impedir que otro sitio meta la
+        # pagina en un <iframe>: eso solo se puede con encabezados.
+        add_header X-Frame-Options "DENY" always;
+        add_header Content-Security-Policy "frame-ancestors 'none'" always;
+    }
+}

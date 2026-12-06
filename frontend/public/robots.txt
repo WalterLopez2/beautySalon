@@ -1,0 +1,6 @@
+# La pagina publica del salon se puede indexar. El panel de la duena y la
+# API no: no tienen nada que buscar y el panel pide usuario y contrasena.
+User-agent: *
+Allow: /
+Disallow: /panel
+Disallow: /api/

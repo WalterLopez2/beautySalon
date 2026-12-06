@@ -19,17 +19,20 @@ const SOLO_SIN_IFRAMES = "frame-ancestors 'none'";
 const UN_ANIO = '1y';
 const NO_EXISTE = 404;
 
-// La pagina solo tiene / (la clienta) y /panel (la duena). La misma regla vive
-// en frontend/src/compartido/utils/rutas.ts: si se agrega una ruta, va en los
-// dos lados.
-function esRutaDeLaPagina(ruta: string): boolean {
-  return ruta === '/' || ruta === '/panel' || ruta.startsWith('/panel/');
+// La pagina solo tiene / (la clienta, index.html) y /panel (la duena,
+// panel.html); lo demas es 404. La misma regla vive en
+// frontend/src/compartido/utils/rutas.ts: si se agrega una ruta, va en los dos
+// lados.
+function esRutaDelPanel(ruta: string): boolean {
+  return ruta === '/panel' || ruta.startsWith('/panel/');
 }
 const SIN_GUARDAR = 'no-cache'; // el navegador pregunta siempre si hay version nueva
 
 export function crearRutasDeLaPagina(carpeta: string): Router {
   const raiz = resolve(carpeta);
   const indice = join(raiz, 'index.html');
+  // El panel llega con su login escrito en el HTML (frontend/panel.html).
+  const panel = join(raiz, 'panel.html');
   const pagina = Router();
 
   const encabezadosDeLaPagina: RequestHandler = (_peticion, respuesta, siguiente) => {
@@ -49,7 +52,11 @@ export function crearRutasDeLaPagina(carpeta: string): Router {
   pagina.use(express.static(raiz, { index: false, setHeaders: (respuesta) => respuesta.set('Cache-Control', SIN_GUARDAR) }));
   pagina.get('/{*ruta}', (peticion, respuesta) => {
     respuesta.set('Cache-Control', SIN_GUARDAR);
-    if (!esRutaDeLaPagina(peticion.path)) respuesta.status(NO_EXISTE);
+    if (esRutaDelPanel(peticion.path)) {
+      respuesta.sendFile(panel);
+      return;
+    }
+    if (peticion.path !== '/') respuesta.status(NO_EXISTE);
     respuesta.sendFile(indice);
   });
 

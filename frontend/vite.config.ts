@@ -1,3 +1,4 @@
+import { resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
 import { politicaDeContenido } from './seguridad/politicaDeContenido.ts'
@@ -16,6 +17,16 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react(), politicaDeContenido(urlDeLaApi)],
+    build: {
+      rollupOptions: {
+        // Dos paginas con la misma aplicacion: la publica y el panel, que
+        // llega con su login escrito en el HTML (ver panel.html).
+        input: {
+          index: resolve(import.meta.dirname, 'index.html'),
+          panel: resolve(import.meta.dirname, 'panel.html'),
+        },
+      },
+    },
     server: {
       proxy: {
         '/api': URL_DEL_BACKEND,

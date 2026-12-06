@@ -20,6 +20,10 @@ describe('panel.html', () => {
     expect(formulario?.querySelector('button[type="submit"]')?.textContent).toBe('Entrar')
   })
 
+  it('si se envia antes de que cargue JavaScript, la contrasena nunca va en la URL', () => {
+    expect(documento.querySelector('#root form')?.getAttribute('method')).toBe('post')
+  })
+
   it('cada campo tiene su etiqueta, como el formulario de React', () => {
     for (const id of ['login-usuario', 'login-contrasena']) {
       expect(documento.querySelector(`label[for="${id}"]`)).not.toBeNull()

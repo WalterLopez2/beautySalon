@@ -11,7 +11,7 @@ describe('vistaDeLaRuta', () => {
     expect(vistaDeLaRuta('/')).toBe('clienta')
   })
 
-  it.each(['/panel', '/panel/', '/panel/agenda'])('%s es el panel de la duena', (ruta) => {
+  it.each(['/panel', '/panel/', '/panel/agenda', '/panel.html'])('%s es el panel de la duena', (ruta) => {
     expect(vistaDeLaRuta(ruta)).toBe('duena')
   })
 

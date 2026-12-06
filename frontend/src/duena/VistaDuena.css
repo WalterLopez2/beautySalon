@@ -272,6 +272,28 @@
   min-height: 48px;
 }
 
+/* El boton "Ver / Ocultar" va dentro del campo de la contrasena, a la derecha. */
+.login__contrasena {
+  position: relative;
+}
+
+.login__contrasena .login__campo {
+  padding-right: 92px;
+}
+
+.vista-duena .login__ver-contrasena {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  min-width: 76px;
+  min-height: 36px;
+  border-color: transparent;
+  padding: 4px 12px;
+  color: var(--color-gold);
+  font-size: 14px;
+  transform: translateY(-50%);
+}
+
 .login__entrar {
   width: 100%;
   min-height: 48px;

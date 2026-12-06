@@ -85,3 +85,52 @@ jobs:
           name: resultados-e2e
           path: frontend/test-results
           retention-days: 7
+
+  docker:
+    name: Docker (construir, levantar y probar)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Claves de un solo uso, inventadas en cada corrida: no son secretos del
+      # repositorio y la base es la de este CI, que se borra al terminar.
+      - name: Crear el .env de compose
+        run: |
+          {
+            echo "DB_USER=salon_ci"
+            echo "DB_PASSWORD=$(openssl rand -hex 16)"
+            echo "TOKEN_SECRETO=$(openssl rand -hex 32)"
+          } > .env
+      - name: Revisar docker-compose.yml
+        run: docker compose config --quiet
+      - name: Construir y levantar
+        run: docker compose up --build --detach
+      # Espera a que nginx y la API respondan (como mucho 2 minutos).
+      - name: Esperar a que la pagina responda
+        run: |
+          for intento in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8080/api/salud > /dev/null; then exit 0; fi
+            sleep 2
+          done
+          echo "La API no respondio a tiempo." && exit 1
+      - name: Probar de punta a punta
+        run: |
+          set -euo pipefail
+          # La API responde a traves de nginx.
+          curl -fsS http://127.0.0.1:8080/api/salud | grep -q '"estado":"ok"'
+          # Las migraciones se aplicaron: este pedido lee la base.
+          curl -fsS http://127.0.0.1:8080/api/servicios | grep -q '^\[\]$'
+          # La pagina trae su politica de contenido (CSP).
+          curl -fsS http://127.0.0.1:8080/ | grep -q 'Content-Security-Policy'
+          # /panel la resuelve React: devuelve la pagina, no un 404.
+          curl -fsS http://127.0.0.1:8080/panel | grep -q '<div id="root">'
+          # Nadie puede meter la pagina en un iframe.
+          curl -fsSI http://127.0.0.1:8080/ | grep -qi '^x-frame-options: DENY'
+          # El panel sigue cerrado sin sesion.
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/panel/sesion)" = 401
+          echo "Todo responde como se espera."
+      - name: Mostrar los logs si algo fallo
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Apagar y borrar la base de prueba
+        if: always()
+        run: docker compose down --volumes

@@ -4,7 +4,10 @@
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { crearApp } from '../src/app';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { crearApp, type DependenciasDeLaApp } from '../src/app';
 import { ConsultarAgendaDelDia } from '../src/clienta/ConsultarAgendaDelDia';
 import type { CitaRegistrada } from '../src/compartido/citas/repositorioCitas';
 import { Cliente } from '../src/compartido/clientes/repositorioClientes';
@@ -96,7 +99,7 @@ const informacionDelSalon = {
   tiktok: null,
 };
 
-const app = crearApp({
+const dependencias: DependenciasDeLaApp = {
   clienta: {
     consultarAgenda: new ConsultarAgendaDelDia({
       bloqueos: repositorioDeBloqueos,
@@ -197,7 +200,8 @@ const app = crearApp({
       ordenarPreguntas: { ejecutar: async () => [preguntaDelSalon] },
     },
   },
-});
+};
+const app = crearApp(dependencias);
 
 // ----- Servidor y ayudantes -----
 
@@ -976,5 +980,82 @@ describe('Limite de citas por IP', () => {
 
     expect(respuesta.status).toBe(429);
     expect(Number(respuesta.headers.get('retry-after'))).toBeGreaterThan(0);
+  });
+});
+
+describe('La pagina compilada (un solo servicio en produccion)', () => {
+  // Un build de Vite de mentira: index.html y un archivo con huella.
+  const carpeta = mkdtempSync(join(tmpdir(), 'pagina-del-salon-'));
+  mkdirSync(join(carpeta, 'assets'));
+  writeFileSync(join(carpeta, 'index.html'), '<!doctype html><div id="root">pagina del salon</div>');
+  writeFileSync(join(carpeta, 'assets', 'index-AbC123.js'), 'console.log("salon")');
+
+  let servidorConPagina: Server;
+  let raiz: string;
+
+  beforeAll(async () => {
+    servidorConPagina = crearApp(dependencias, { carpetaDeLaPagina: carpeta }).listen(0);
+    await new Promise((listo) => servidorConPagina.once('listening', listo));
+    raiz = `http://localhost:${(servidorConPagina.address() as AddressInfo).port}`;
+  });
+
+  afterAll(() => {
+    servidorConPagina.close();
+    rmSync(carpeta, { recursive: true, force: true });
+  });
+
+  it.each(['/', '/panel', '/panel/agenda'])('GET %s devuelve la pagina: las rutas las resuelve React', async (ruta) => {
+    const respuesta = await fetch(`${raiz}${ruta}`);
+
+    expect(respuesta.status).toBe(200);
+    expect(respuesta.headers.get('content-type')).toContain('text/html');
+    expect(await respuesta.text()).toContain('pagina del salon');
+  });
+
+  it('la pagina no lleva la CSP de la API (la romperia), pero nadie puede meterla en un iframe', async () => {
+    const { headers } = await fetch(`${raiz}/`);
+
+    // Su CSP completa viene en una meta de index.html; aqui solo lo que una meta no puede.
+    expect(headers.get('content-security-policy')).toBe("frame-ancestors 'none'");
+    expect(headers.get('x-frame-options')).toBe('DENY');
+    expect(headers.get('x-content-type-options')).toBe('nosniff');
+    // index.html no se guarda: siempre llega la version nueva.
+    expect(headers.get('cache-control')).toBe('no-cache');
+  });
+
+  it('los archivos con huella se guardan un anio en el navegador', async () => {
+    const respuesta = await fetch(`${raiz}/assets/index-AbC123.js`);
+
+    expect(respuesta.status).toBe(200);
+    expect(respuesta.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
+  });
+
+  it('un archivo de /assets que no existe es 404, no la pagina', async () => {
+    expect((await fetch(`${raiz}/assets/no-existe.js`)).status).toBe(404);
+  });
+
+  it('la API sigue igual: su CSP estricta y un 404 en JSON, nunca la pagina', async () => {
+    const salud = await fetch(`${raiz}/api/salud`);
+    const inexistente = await fetch(`${raiz}/api/no-existe`);
+
+    expect(salud.headers.get('content-security-policy')).toBe("default-src 'none'; frame-ancestors 'none'");
+    expect(inexistente.status).toBe(404);
+    expect(await inexistente.json()).toEqual({ mensaje: 'La ruta solicitada no existe.' });
+  });
+
+  it('solo GET devuelve la pagina: un POST fuera de /api es 404', async () => {
+    expect((await fetch(`${raiz}/panel`, { method: 'POST' })).status).toBe(404);
+  });
+
+  it('no deja leer archivos fuera de la carpeta de la pagina', async () => {
+    const respuesta = await fetch(`${raiz}/..%2f..%2fpackage.json`);
+
+    expect(await respuesta.text()).not.toContain('dependencies');
+  });
+
+  it('sin carpeta (en las pruebas y en desarrollo) no sirve ninguna pagina', async () => {
+    const respuesta = await fetch(base.replace(/\/api$/, '/'));
+
+    expect(respuesta.status).toBe(404);
   });
 });

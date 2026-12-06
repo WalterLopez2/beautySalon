@@ -17,6 +17,14 @@ import { rutaNoEncontrada } from './manejadorDeErrores';
 const SOLO_SIN_IFRAMES = "frame-ancestors 'none'";
 
 const UN_ANIO = '1y';
+const NO_EXISTE = 404;
+
+// La pagina solo tiene / (la clienta) y /panel (la duena). La misma regla vive
+// en frontend/src/compartido/utils/rutas.ts: si se agrega una ruta, va en los
+// dos lados.
+function esRutaDeLaPagina(ruta: string): boolean {
+  return ruta === '/' || ruta === '/panel' || ruta.startsWith('/panel/');
+}
 const SIN_GUARDAR = 'no-cache'; // el navegador pregunta siempre si hay version nueva
 
 export function crearRutasDeLaPagina(carpeta: string): Router {
@@ -35,11 +43,13 @@ export function crearRutasDeLaPagina(carpeta: string): Router {
   pagina.use('/assets', express.static(join(raiz, 'assets'), { index: false, maxAge: UN_ANIO, immutable: true }));
   pagina.use('/assets', rutaNoEncontrada);
 
-  // Lo demas de la carpeta (favicon...) y, para cualquier otra ruta, la pagina:
-  // /panel y el resto los resuelve React.
+  // Lo demas de la carpeta (favicon...) y, para / y /panel, la pagina: React
+  // resuelve la pantalla. Cualquier otra ruta es 404, con la misma pagina, que
+  // muestra "no encontrada" y un enlace al inicio.
   pagina.use(express.static(raiz, { index: false, setHeaders: (respuesta) => respuesta.set('Cache-Control', SIN_GUARDAR) }));
-  pagina.get('/{*ruta}', (_peticion, respuesta) => {
+  pagina.get('/{*ruta}', (peticion, respuesta) => {
     respuesta.set('Cache-Control', SIN_GUARDAR);
+    if (!esRutaDeLaPagina(peticion.path)) respuesta.status(NO_EXISTE);
     respuesta.sendFile(indice);
   });
 

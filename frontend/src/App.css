@@ -1,4 +1,5 @@
-/* Pantallas de antes de que exista una vista: cargando o no se pudo cargar. */
+/* Pantallas de antes de que exista una vista: cargando, no se pudo cargar o
+   la direccion no existe. */
 
 .pantalla-de-carga,
 .pantalla-de-error {
@@ -6,7 +7,9 @@
   text-align: center;
 }
 
-.pantalla-de-error button {
+.pantalla-de-error button,
+.pantalla-de-error__enlace {
+  display: inline-block;
   min-height: 44px;
   border: 0;
   border-radius: 999px;
@@ -14,5 +17,6 @@
   background: var(--color-gold);
   color: var(--color-on-gold);
   font: inherit;
+  text-decoration: none;
   cursor: pointer;
 }

@@ -1012,6 +1012,18 @@ describe('La pagina compilada (un solo servicio en produccion)', () => {
     expect(await respuesta.text()).toContain('pagina del salon');
   });
 
+  it.each(['/no-existe', '/panelx', '/admin', '/wp-login.php', '/panel-viejo/agenda'])(
+    'GET %s responde 404: la pagina solo tiene / y /panel',
+    async (ruta) => {
+      const respuesta = await fetch(`${raiz}${ruta}`);
+
+      // Con la misma pagina, para que React muestre su mensaje de "no encontrada".
+      expect(respuesta.status).toBe(404);
+      expect(respuesta.headers.get('content-type')).toContain('text/html');
+      expect(respuesta.headers.get('x-frame-options')).toBe('DENY');
+    },
+  );
+
   it('la pagina no lleva la CSP de la API (la romperia), pero nadie puede meterla en un iframe', async () => {
     const { headers } = await fetch(`${raiz}/`);
 

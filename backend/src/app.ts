@@ -4,6 +4,7 @@
 import express, { type Express } from 'express';
 import { crearRutasDeLaClienta, type DependenciasDeLaClienta } from './clienta/rutas';
 import { manejadorDeErrores, rutaNoEncontrada } from './compartido/http/manejadorDeErrores';
+import { crearRutasDeLaPagina } from './compartido/http/paginaCompilada';
 import { cabecerasDeSeguridad } from './compartido/seguridad/cabecerasDeSeguridad';
 import { exigirHttps } from './compartido/seguridad/exigirHttps';
 import { CookieDeSesion } from './duena/autenticacion/cookieDeSesion';
@@ -21,6 +22,9 @@ export interface OpcionesDeLaApp {
   proxiesDeConfianza?: number;
   // En produccion: rechaza HTTP plano y le pide al navegador no volver a usarlo.
   soloHttps?: boolean;
+  // Carpeta con el build del frontend. Si se da, la API tambien sirve la
+  // pagina (un solo servicio en el hosting); sin ella, solo la API.
+  carpetaDeLaPagina?: string;
 }
 
 // Coincide con `URL_DE_LA_API` del frontend.
@@ -28,7 +32,7 @@ const PREFIJO_DE_LA_API = '/api';
 
 export function crearApp(
   { clienta, duena }: DependenciasDeLaApp,
-  { proxiesDeConfianza = 0, soloHttps = false }: OpcionesDeLaApp = {},
+  { proxiesDeConfianza = 0, soloHttps = false, carpetaDeLaPagina }: OpcionesDeLaApp = {},
 ): Express {
   const app = express();
 
@@ -46,6 +50,12 @@ export function crearApp(
   app.use(PREFIJO_DE_LA_API, crearRutasDeLaClienta(clienta));
   const cookie = new CookieDeSesion({ ruta: `${PREFIJO_DE_LA_API}/panel`, segura: soloHttps });
   app.use(PREFIJO_DE_LA_API, crearRutasDeLaDuena(duena, cookie));
+
+  if (carpetaDeLaPagina) {
+    // Primero el 404 de la API: lo que empieza con /api nunca es la pagina.
+    app.use(PREFIJO_DE_LA_API, rutaNoEncontrada);
+    app.use(crearRutasDeLaPagina(carpetaDeLaPagina));
+  }
 
   app.use(rutaNoEncontrada);
   app.use(manejadorDeErrores);

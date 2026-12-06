@@ -128,9 +128,36 @@ jobs:
           # El panel sigue cerrado sin sesion.
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/panel/sesion)" = 401
           echo "Todo responde como se espera."
+      # La misma imagen que va a Render, en modo produccion: migraciones al
+      # arrancar, la API sirve la pagina y exige HTTPS. Aqui no hay
+      # certificado, asi que curl se presenta como el proxy del hosting.
+      - name: Probar la imagen en modo produccion
+        run: |
+          set -euo pipefail
+          docker run --detach --name salon-produccion --network beautysalon_default             --env-file .env -e DB_HOST=db -e DB_NAME=beautysalon -e SOLO_HTTPS=true             -p 127.0.0.1:3000:3000 beautysalon-api
+          for intento in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3000/api/salud > /dev/null; then break; fi
+            sleep 2
+          done
+          COMO_EL_PROXY=(-H 'X-Forwarded-Proto: https')
+          # La API sirve la pagina, con su CSP en index.html.
+          curl -fsS "${COMO_EL_PROXY[@]}" http://127.0.0.1:3000/panel | grep -q 'Content-Security-Policy'
+          # La pagina no lleva la CSP de la API, pero si la que impide iframes y HSTS.
+          encabezados=$(curl -fsSI "${COMO_EL_PROXY[@]}" http://127.0.0.1:3000/)
+          echo "$encabezados" | grep -qi "^content-security-policy: frame-ancestors 'none'"
+          echo "$encabezados" | grep -qi '^strict-transport-security:'
+          # Las migraciones corrieron antes de levantar: la API lee la base.
+          curl -fsS "${COMO_EL_PROXY[@]}" http://127.0.0.1:3000/api/servicios | grep -q '^\[\]$'
+          # Sin HTTPS no responde datos.
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/api/servicios)" = 403
+          echo "La imagen de produccion responde como se espera."
       - name: Mostrar los logs si algo fallo
         if: failure()
-        run: docker compose logs --no-color
+        run: |
+          docker compose logs --no-color
+          docker logs salon-produccion || true
       - name: Apagar y borrar la base de prueba
         if: always()
-        run: docker compose down --volumes
+        run: |
+          docker rm --force salon-produccion || true
+          docker compose down --volumes

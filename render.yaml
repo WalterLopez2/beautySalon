@@ -1,0 +1,40 @@
+# Blueprint de Render: el salon en produccion, un solo servicio (la API
+# tambien sirve la pagina). La base de datos vive en Neon (PostgreSQL).
+# Ver docs/arquitectura.md y docs/despliegue.md.
+#
+# Los secretos NO van aqui: Render los pide al crear el servicio (sync: false)
+# y quedan guardados solo en Render. TOKEN_SECRETO lo inventa Render y nadie
+# lo llega a ver.
+
+services:
+  - type: web
+    name: beautysalon
+    runtime: docker
+    plan: free
+    # Cerca de la base de Neon (us-east-1): cada consulta cruza menos distancia.
+    region: virginia
+    dockerContext: .
+    dockerfilePath: ./backend/Dockerfile
+    # Render da por bueno el deploy solo si esto responde 200.
+    healthCheckPath: /api/salud
+    # Solo despliega cuando TODOS los checks del CI de ese commit estan en verde.
+    autoDeployTrigger: checksPass
+    envVars:
+      # HTTPS obligatorio: el proxy de Render pone el certificado.
+      - key: SOLO_HTTPS
+        value: 'true'
+      # Neon solo acepta conexiones cifradas; ademas se verifica su certificado.
+      - key: DB_SSL
+        value: 'true'
+      # Datos de conexion de Neon: se pegan en Render al crear el servicio.
+      - key: DB_HOST
+        sync: false
+      - key: DB_NAME
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      # Firma de las sesiones de la duena: la genera Render.
+      - key: TOKEN_SECRETO
+        generateValue: true

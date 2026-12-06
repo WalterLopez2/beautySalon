@@ -52,9 +52,12 @@ USER node
 # afuera solo se llega por el puerto que publique el hosting o compose.
 # CARPETA_DE_LA_PAGINA: la API tambien sirve la pagina (en compose la sirve
 # nginx, que va delante, y esto no molesta).
+# PROXIES_DE_CONFIANZA=1: esta imagen siempre corre detras de un proxy (el del
+# hosting o el nginx de compose), y solo ese puede llegar al puerto.
 ENV PORT=3000 \
     DIRECCION_DE_ESCUCHA=0.0.0.0 \
-    CARPETA_DE_LA_PAGINA=/app/pagina
+    CARPETA_DE_LA_PAGINA=/app/pagina \
+    PROXIES_DE_CONFIANZA=1
 EXPOSE 3000
 
 # El hosting y compose saben si la API sigue viva. /api/salud no pide HTTPS.

@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { hoy } from '../../compartido/utils/fecha.ts'
 import type { Sesion } from '../features/sesion/Sesion.ts'
 import { MenuDelPanel } from './MenuDelPanel.tsx'
+import { SelectorDeTema } from './SelectorDeTema.tsx'
 import { SECCION_INICIAL, type IdDeSeccion } from './secciones.ts'
 import { SeccionAgenda } from './agenda/SeccionAgenda.tsx'
 import { SeccionBloqueos } from './bloqueos/SeccionBloqueos.tsx'
@@ -33,6 +34,7 @@ export function PanelDeLaDuena({ sesion, aviso, onCerrarSesion }: Props) {
         <MenuDelPanel seccionActual={seccion} onElegir={setSeccion} />
         <div className="panel-duena__sesion">
           <p className="panel-duena__saludo">Hola, {sesion.nombre}</p>
+          <SelectorDeTema />
           <button type="button" onClick={onCerrarSesion}>
             Cerrar sesion
           </button>

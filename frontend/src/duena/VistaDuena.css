@@ -221,6 +221,9 @@
 .login {
   display: grid;
   place-items: center;
+  /* La tarjeta y, justo debajo, el selector de tema. */
+  align-content: center;
+  gap: 20px;
   min-height: 100vh;
   padding: 24px 16px;
   background: linear-gradient(160deg, var(--color-sand), var(--color-background) 60%);
@@ -1020,6 +1023,43 @@
 .selector-de-vista button[aria-pressed='true'] {
   background: var(--color-gold);
   color: var(--color-on-gold);
+}
+
+/* Con tres opciones, la del medio tampoco repite el borde. */
+.selector-de-vista button + button {
+  border-left: none;
+}
+
+/* El del tema va en el lateral y en el login: compacto, cada opcion con su
+   icono y su texto en una sola linea. */
+.selector-de-tema button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 10px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.selector-de-tema__icono {
+  flex: none;
+}
+
+/* En el lateral (y en el encabezado del celular) no hay lugar para el
+   texto: solo los iconos, con su nombre al pasar el mouse. El texto queda
+   para los lectores de pantalla. */
+.panel-duena__sesion .selector-de-tema button {
+  padding: 8px 12px;
+}
+
+.panel-duena__sesion .selector-de-tema__texto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* ----- Agenda del mes ----- */

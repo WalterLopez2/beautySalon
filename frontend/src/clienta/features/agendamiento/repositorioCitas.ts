@@ -27,14 +27,17 @@ export interface RepositorioCitas {
 
 export class RepositorioCitasHttp implements RepositorioCitas {
   private readonly http: Http
+  // Reloj del equipo (performance.now): la agenda anota cuando llego.
+  private readonly medir: () => number
 
-  constructor(http: Http) {
+  constructor(http: Http, medir: () => number = () => performance.now()) {
     this.http = http
+    this.medir = medir
   }
 
   async agendaDe(fecha: string): Promise<AgendaDelDia> {
     const dto = await this.http.obtener<AgendaDelDiaDTO>(`/citas/agenda?fecha=${encodeURIComponent(fecha)}`)
-    return AgendaDelDia.desdeDTO(dto)
+    return AgendaDelDia.desdeDTO(dto, this.medir())
   }
 
   async agendar(solicitud: SolicitudDeCitaDTO): Promise<CitaAgendada> {

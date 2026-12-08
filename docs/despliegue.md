@@ -6,7 +6,7 @@ El salón está publicado en **https://beautysalon-ihkb.onrender.com**.
 |---|---|
 | [`/`](https://beautysalon-ihkb.onrender.com/) | Página pública de la clienta |
 | [`/panel`](https://beautysalon-ihkb.onrender.com/panel) | Panel de la dueña (pide usuario y contraseña) |
-| [`/api/salud`](https://beautysalon-ihkb.onrender.com/api/salud) | Chequeo de salud de la API (`{"estado":"ok"}`) |
+| [`/api/salud`](https://beautysalon-ihkb.onrender.com/api/salud) | Chequeo de salud: `200 {"estado":"ok"}` si la base responde; `503 {"estado":"sin-base-de-datos"}` si no responde en 5 s |
 
 ## Cómo está armado
 
@@ -30,6 +30,18 @@ push a main → CI de GitHub Actions → todos los checks en verde → Render co
 ```
 
 Lo define [`render.yaml`](../render.yaml) con `autoDeployTrigger: checksPass`: **nada que falle en el CI llega a producción**. Antes de desplegar, el CI ya levantó la misma imagen en modo producción y comprobó que sirve la página, que las migraciones corren y que sin HTTPS no responde datos.
+
+## Observabilidad
+
+- **Salud de verdad:** `/api/salud` hace `SELECT 1` en Neon. Si la base no responde en 5 segundos contesta **503**, sin decir el motivo (podría mostrar datos de la conexión). Render ve el 503: no da por bueno un deploy nuevo y reinicia el servicio si queda así. El Docker `HEALTHCHECK` y el CI usan la misma ruta.
+- **Una línea por pedido** en *Logs* de Render, en JSON, para filtrar errores (`"codigo":500`) o pedidos lentos:
+
+  ```json
+  {"metodo":"GET","ruta":"/api/citas/agenda","codigo":200,"duracionMs":38}
+  ```
+
+  A propósito **no guarda datos personales**: ni el cuerpo (teléfonos, nombres, contraseñas), ni la query, ni las cookies, ni la IP. La ruta se recorta a 200 caracteres y las revisiones de salud que salen bien no se registran (Render las hace a cada rato).
+- Los errores inesperados (500) se registran completos solo en el servidor; a la persona se le muestra un mensaje genérico.
 
 ## Secretos
 

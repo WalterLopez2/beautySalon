@@ -128,6 +128,10 @@ jobs:
           # El panel sigue cerrado sin sesion.
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/panel/sesion)" = 401
           echo "Todo responde como se espera."
+      # Seguridad por filas (RLS) en un PostgreSQL de verdad: citas, cuentas e
+      # historial de migraciones no se pueden borrar. La prueba se deshace sola.
+      - name: Probar que nadie puede borrar citas ni cuentas
+        run: docker compose exec -T db psql -v ON_ERROR_STOP=1 -U salon_ci -d beautysalon < backend/test/sql/rls-sin-borrados.sql
       # La misma imagen que va a Render, en modo produccion: migraciones al
       # arrancar, la API sirve la pagina y exige HTTPS. Aqui no hay
       # certificado, asi que curl se presenta como el proxy del hosting.

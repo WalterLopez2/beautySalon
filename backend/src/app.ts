@@ -5,6 +5,8 @@ import express, { type Express } from 'express';
 import { crearRutasDeLaClienta, type DependenciasDeLaClienta } from './clienta/rutas';
 import { manejadorDeErrores, rutaNoEncontrada } from './compartido/http/manejadorDeErrores';
 import { crearRutasDeLaPagina } from './compartido/http/paginaCompilada';
+import { registroDePeticiones, type Medir, type Registrar } from './compartido/http/registroDePeticiones';
+import type { EstadoDeSalud } from './compartido/salud/RevisarSalud';
 import { cabecerasDeSeguridad } from './compartido/seguridad/cabecerasDeSeguridad';
 import { exigirHttps } from './compartido/seguridad/exigirHttps';
 import { CookieDeSesion } from './duena/autenticacion/cookieDeSesion';
@@ -13,6 +15,7 @@ import { crearRutasDeLaDuena, type DependenciasDeLaDuena } from './duena/rutas';
 export interface DependenciasDeLaApp {
   clienta: DependenciasDeLaClienta;
   duena: DependenciasDeLaDuena;
+  revisarSalud: { ejecutar(): Promise<EstadoDeSalud> };
 }
 
 export interface OpcionesDeLaApp {
@@ -25,25 +28,36 @@ export interface OpcionesDeLaApp {
   // Carpeta con el build del frontend. Si se da, la API tambien sirve la
   // pagina (un solo servicio en el hosting); sin ella, solo la API.
   carpetaDeLaPagina?: string;
+  // Donde escribir una linea por pedido (en produccion, la consola que lee
+  // Render). Sin esto no se registra nada: las pruebas quedan en silencio.
+  registrar?: Registrar;
+  // Reloj para medir cuanto tarda cada pedido; las pruebas lo cambian.
+  medir?: Medir;
 }
 
 // Coincide con `URL_DE_LA_API` del frontend.
 const PREFIJO_DE_LA_API = '/api';
 
 export function crearApp(
-  { clienta, duena }: DependenciasDeLaApp,
-  { proxiesDeConfianza = 0, soloHttps = false, carpetaDeLaPagina }: OpcionesDeLaApp = {},
+  { clienta, duena, revisarSalud }: DependenciasDeLaApp,
+  { proxiesDeConfianza = 0, soloHttps = false, carpetaDeLaPagina, registrar, medir }: OpcionesDeLaApp = {},
 ): Express {
   const app = express();
 
   app.disable('x-powered-by'); // no anunciar la tecnologia del servidor
   app.set('trust proxy', proxiesDeConfianza);
+  // Primero de todo: asi tambien quedan registrados los pedidos rechazados.
+  if (registrar) app.use(registroDePeticiones(registrar, medir));
   app.use(cabecerasDeSeguridad({ soloHttps }));
 
   // El orden importa: la salud va antes de exigir HTTPS (los hostings la
   // revisan por HTTP interno) y HTTPS se exige antes de leer cualquier cuerpo.
-  app.get(`${PREFIJO_DE_LA_API}/salud`, (_peticion, respuesta) => {
-    respuesta.json({ estado: 'ok' });
+  // Sin la base el salon no funciona: 503 y el hosting se entera. El motivo
+  // queda fuera de la respuesta (podria mostrar datos de la conexion).
+  app.get(`${PREFIJO_DE_LA_API}/salud`, async (_peticion, respuesta) => {
+    const estado = await revisarSalud.ejecutar();
+    respuesta.set('Cache-Control', 'no-store');
+    respuesta.status(estado === 'ok' ? 200 : 503).json({ estado });
   });
   if (soloHttps) app.use(exigirHttps);
   app.use(express.json({ limit: '10kb' })); // ningun pedido legitimo pesa mas

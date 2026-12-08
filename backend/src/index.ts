@@ -18,6 +18,7 @@ const app = crearApp(crearDependencias(baseDeDatos, configuracion), {
   proxiesDeConfianza: configuracion.proxiesDeConfianza,
   soloHttps: configuracion.soloHttps,
   carpetaDeLaPagina: configuracion.carpetaDeLaPagina,
+  registrar: (linea) => console.log(linea),
 });
 
 const vencimiento = crearVencimientoDeCitas(baseDeDatos);

@@ -1,5 +1,7 @@
-// Lista de servicios para elegir uno. Usa radios nativos: se pueden recorrer
-// con el teclado y los lectores de pantalla los anuncian sin trabajo extra.
+// Lista de servicios para elegir uno: una fila por servicio, con el nombre a
+// un lado y la duracion y el precio al otro. Usa radios nativos (escondidos a
+// la vista, no a los lectores de pantalla): se recorren con el teclado y se
+// anuncian sin trabajo extra. El elegido se marca con el borde dorado.
 
 import type { Servicio } from '../../../compartido/dominio/Servicio.ts'
 

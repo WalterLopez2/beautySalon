@@ -200,6 +200,8 @@ const dependencias: DependenciasDeLaApp = {
       ordenarPreguntas: { ejecutar: async () => [preguntaDelSalon] },
     },
   },
+  // La salud con la base de verdad se prueba en observabilidad.test.ts.
+  revisarSalud: { ejecutar: async () => 'ok' },
 };
 const app = crearApp(dependencias);
 

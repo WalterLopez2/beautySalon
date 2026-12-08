@@ -95,10 +95,12 @@ test('una clienta reserva una cita y recibe su codigo de consulta', async ({ pag
   const reservar = page.locator('#reservar')
 
   // Act: los cuatro pasos del formulario.
-  await reservar.getByRole('radio', { name: /Manicure/ }).check()
+  // El servicio y la hora son etiquetas con estilo sobre un radio oculto: se
+  // toca el texto visible, como lo haria la clienta.
+  await reservar.locator('label.opcion-servicio', { hasText: 'Manicure' }).click()
+  await expect(reservar.getByRole('radio', { name: /Manicure/ })).toBeChecked()
   await reservar.getByRole('button', { name: /^viernes, 27 de noviembre$/ }).click()
   await expect(reservar.getByRole('radio', { name: /10:00/ })).toHaveCount(0) // ocupada
-  // La hora es una etiqueta con estilo sobre el radio: se toca el texto visible.
   await reservar.locator('label.opcion-hora', { hasText: '11:00' }).click()
   await expect(reservar.getByRole('radio', { name: /11:00/ })).toBeChecked()
   await reservar.getByLabel('Nombre').fill('Maria Lopez')

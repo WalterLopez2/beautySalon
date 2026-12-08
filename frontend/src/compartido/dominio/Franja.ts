@@ -37,10 +37,6 @@ export class Franja {
     return this.inicioEnMinutos() < otra.finEnMinutos() && otra.inicioEnMinutos() < this.finEnMinutos()
   }
 
-  empiezaAntesDe(hora: string): boolean {
-    return this.inicioEnMinutos() < horaAMinutos(hora)
-  }
-
   // "9:00 a. m. - 10:30 a. m."
   etiqueta(): string {
     return `${formatearHora(this.inicio)} - ${formatearHora(this.fin())}`

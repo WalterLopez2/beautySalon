@@ -11,17 +11,22 @@ const CADA_MEDIO_MINUTO = 30_000
 
 export function useTiempoTranscurrido(cadaMs: number = CADA_MEDIO_MINUTO): number {
   const [desde] = useState(() => performance.now())
-  const [transcurrido, setTranscurrido] = useState(0)
+  return useInstanteActual(cadaMs) - desde
+}
+
+// El instante actual (performance.now), puesto al dia de la misma forma.
+export function useInstanteActual(cadaMs: number = CADA_MEDIO_MINUTO): number {
+  const [instante, setInstante] = useState(() => performance.now())
 
   useEffect(() => {
-    const ponerAlDia = () => setTranscurrido(performance.now() - desde)
+    const ponerAlDia = () => setInstante(performance.now())
     const reloj = setInterval(ponerAlDia, cadaMs)
     document.addEventListener('visibilitychange', ponerAlDia)
     return () => {
       clearInterval(reloj)
       document.removeEventListener('visibilitychange', ponerAlDia)
     }
-  }, [desde, cadaMs])
+  }, [cadaMs])
 
-  return transcurrido
+  return instante
 }

@@ -9,6 +9,7 @@
     "build": "tsc",
     "db:preparar": "tsx src/scripts/prepararBaseDeDatos.ts",
     "crear-duena": "tsx src/scripts/crearDuena.ts",
+    "exportar-esquema": "tsx src/scripts/exportarEsquema.ts",
     "test": "vitest run"
   },
   "devDependencies": {

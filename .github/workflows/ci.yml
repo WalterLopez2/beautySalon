@@ -132,6 +132,20 @@ jobs:
       # historial de migraciones no se pueden borrar. La prueba se deshace sola.
       - name: Probar que nadie puede borrar citas ni cuentas
         run: docker compose exec -T db psql -v ON_ERROR_STOP=1 -U salon_ci -d beautysalon < backend/test/sql/rls-sin-borrados.sql
+      # El export del esquema (docs/db-export.json) contra la base de compose:
+      # lee el catalogo de verdad y cumple lo que pide el curso.
+      - name: Exportar el esquema y revisarlo
+        run: |
+          set -euo pipefail
+          docker compose run --rm -T migraciones node_modules/.bin/tsx src/scripts/exportarEsquema.ts /dev/stdout > db-export.json
+          jq -e '
+            .motor == "postgres" and (.generado_at | length > 0) and
+            (.tablas | length >= 5) and
+            all(.tablas[]; any(.columnas[]; .pk)) and
+            ([.tablas[].relaciones[]] | length >= 2) and
+            ([.tablas[].indices[]] | length >= 1) and
+            ([.tablas[] | select(.politicas_rls | length > 0)] | length >= 2)
+          ' db-export.json
       # La misma imagen que va a Render, en modo produccion: migraciones al
       # arrancar, la API sirve la pagina y exige HTTPS. Aqui no hay
       # certificado, asi que curl se presenta como el proxy del hosting.

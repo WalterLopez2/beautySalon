@@ -15,6 +15,7 @@ import { RepositorioClientes } from './compartido/clientes/repositorioClientes';
 import { RepositorioHorario } from './compartido/horario/repositorioHorario';
 import { RepositorioPreguntas } from './compartido/preguntas/repositorioPreguntas';
 import { RepositorioLogo } from './compartido/salon/repositorioLogo';
+import { RevisarSalud } from './compartido/salud/RevisarSalud';
 import { RepositorioSalon } from './compartido/salon/repositorioSalon';
 import { LimitadorPorIp } from './compartido/seguridad/LimitadorPorIp';
 import { LIMITES } from './compartido/seguridad/limites';
@@ -106,5 +107,6 @@ export function crearDependencias(baseDeDatos: BaseDeDatos, configuracion: Confi
         ordenarPreguntas: new OrdenarPreguntas(preguntas),
       },
     },
+    revisarSalud: new RevisarSalud(baseDeDatos),
   };
 }

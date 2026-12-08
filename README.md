@@ -68,6 +68,7 @@ Una aplicación web con dos vistas:
 - Con `SOLO_HTTPS=true`, la API rechaza lo que llegue por HTTP plano, menos `/api/salud`.
 - `/api/salud` revisa la base (503 si no responde) y cada pedido deja una línea de registro sin datos personales ([observabilidad](docs/despliegue.md#observabilidad)).
 - Ver una cita requiere teléfono **y** código, y cada código muestra solo su cita; en la base solo se guarda el hash del código.
+- Las citas, las cuentas de la dueña y el historial de migraciones **no se pueden borrar**: lo impide la base con seguridad por filas (RLS forzado, sin política de `DELETE`), así que ni un error ni una inyección SQL pueden hacerlo. Lo prueba el CI contra un PostgreSQL real.
 - Dos clientas no pueden tomar la misma hora: agendar es una transacción con el día bloqueado y, además, la base rechaza citas que se crucen.
 - Un teléfono es una sola clienta (8 dígitos de Honduras, con o sin +504) y su máximo de citas se respeta también con peticiones simultáneas.
 - Encabezados de seguridad en todas las respuestas y sin caché en el panel ni en las citas.

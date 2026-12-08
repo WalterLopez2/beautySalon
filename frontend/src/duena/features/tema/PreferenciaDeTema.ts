@@ -7,6 +7,12 @@ export type PreferenciaDeTema = 'automatico' | 'claro' | 'oscuro'
 
 export const PREFERENCIAS_DE_TEMA: readonly PreferenciaDeTema[] = ['automatico', 'claro', 'oscuro']
 
+// Un solo boton da la vuelta en el orden de PREFERENCIAS_DE_TEMA.
+export function siguientePreferencia(actual: PreferenciaDeTema): PreferenciaDeTema {
+  const posicion = PREFERENCIAS_DE_TEMA.indexOf(actual)
+  return PREFERENCIAS_DE_TEMA[(posicion + 1) % PREFERENCIAS_DE_TEMA.length]
+}
+
 // Lo unico que se necesita del almacenamiento del navegador (localStorage).
 export type Almacen = Pick<Storage, 'getItem' | 'setItem'>
 

@@ -1,0 +1,547 @@
+{
+  "generado_at": "2026-12-08T01:30:34.231Z",
+  "motor": "postgres",
+  "tablas": [
+    {
+      "nombre": "bloqueos",
+      "filas": 0,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "integer",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "desde",
+          "tipo": "date",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "hasta",
+          "tipo": "date",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "inicio_min",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "fin_min",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "motivo",
+          "tipo": "character varying(200)",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "creado_en",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "bloqueos_rango_idx"
+      ],
+      "relaciones": [],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "citas",
+      "filas": 0,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "integer",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "cliente_id",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "servicio_id",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "fecha",
+          "tipo": "date",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "inicio_min",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "duracion_min",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "precio",
+          "tipo": "numeric(10,2)",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "estado",
+          "tipo": "character varying(12)",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "codigo_hash",
+          "tipo": "character(64)",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "creada_en",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "nombre_escrito",
+          "tipo": "character varying(120)",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "citas_cliente_idx",
+        "citas_fecha_idx",
+        "citas_sin_cruce"
+      ],
+      "relaciones": [
+        {
+          "columna": "cliente_id",
+          "referencia": "clientes.id"
+        },
+        {
+          "columna": "servicio_id",
+          "referencia": "servicios.id"
+        }
+      ],
+      "politicas_rls": [
+        "citas_actualizar",
+        "citas_crear",
+        "citas_leer"
+      ]
+    },
+    {
+      "nombre": "clientes",
+      "filas": 0,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "integer",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "nombre",
+          "tipo": "character varying(120)",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "telefono",
+          "tipo": "character varying(30)",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "correo",
+          "tipo": "character varying(254)",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "creado_en",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "clientes_telefono_unico"
+      ],
+      "relaciones": [],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "configuracion_salon",
+      "filas": 1,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "boolean",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "zona_horaria",
+          "tipo": "character varying(64)",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "intervalo_min",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "max_citas_pendientes",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "dias_de_anticipacion",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "horas_para_confirmar",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "citas_por_conexion_al_dia",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [],
+      "relaciones": [],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "horario_semanal",
+      "filas": 6,
+      "columnas": [
+        {
+          "nombre": "dia_semana",
+          "tipo": "smallint",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "apertura_min",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "cierre_min",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [],
+      "relaciones": [],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "informacion_salon",
+      "filas": 1,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "boolean",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "nombre",
+          "tipo": "character varying(80)",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "marca",
+          "tipo": "character varying(24)",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "eslogan",
+          "tipo": "character varying(120)",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "descripcion",
+          "tipo": "character varying(300)",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "telefono",
+          "tipo": "character varying(8)",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "esencia",
+          "tipo": "character varying(1500)",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "direccion",
+          "tipo": "character varying(200)",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "instagram",
+          "tipo": "character varying(30)",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "facebook",
+          "tipo": "character varying(50)",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "tiktok",
+          "tipo": "character varying(24)",
+          "pk": false,
+          "nulo": true
+        }
+      ],
+      "indices": [],
+      "relaciones": [],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "logo_salon",
+      "filas": 0,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "boolean",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "tipo",
+          "tipo": "character varying(10)",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "datos",
+          "tipo": "bytea",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "actualizado_en",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [],
+      "relaciones": [],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "migraciones",
+      "filas": 12,
+      "columnas": [
+        {
+          "nombre": "nombre",
+          "tipo": "character varying(120)",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "huella",
+          "tipo": "character(64)",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "aplicada_en",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [],
+      "relaciones": [],
+      "politicas_rls": [
+        "migraciones_anotar",
+        "migraciones_leer"
+      ]
+    },
+    {
+      "nombre": "preguntas_frecuentes",
+      "filas": 9,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "integer",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "pregunta",
+          "tipo": "character varying(200)",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "respuesta",
+          "tipo": "character varying(1000)",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "posicion",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "preguntas_frecuentes_posicion_idx"
+      ],
+      "relaciones": [],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "servicios",
+      "filas": 18,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "integer",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "nombre",
+          "tipo": "character varying(120)",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "descripcion",
+          "tipo": "text",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "precio",
+          "tipo": "numeric(10,2)",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "duracion_min",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "categoria",
+          "tipo": "character varying(60)",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "activo",
+          "tipo": "boolean",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "servicios_nombre_key"
+      ],
+      "relaciones": [],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "usuarias",
+      "filas": 1,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "integer",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "usuario",
+          "tipo": "character varying(60)",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "nombre",
+          "tipo": "character varying(120)",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "hash_contrasena",
+          "tipo": "text",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "version_sesion",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "creada_en",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "usuarias_usuario_key"
+      ],
+      "relaciones": [],
+      "politicas_rls": [
+        "usuarias_actualizar",
+        "usuarias_crear",
+        "usuarias_leer"
+      ]
+    }
+  ]
+}

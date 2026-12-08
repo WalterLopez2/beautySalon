@@ -1047,41 +1047,17 @@
   color: var(--color-on-gold);
 }
 
-/* Con tres opciones, la del medio tampoco repite el borde. */
-.selector-de-vista button + button {
-  border-left: none;
-}
-
-/* El del tema va en el lateral y en el login: compacto, cada opcion con su
-   icono y su texto en una sola linea. */
-.selector-de-tema button {
+/* El tema: un boton como "Cerrar sesion", con el icono del tema actual. */
+.boton-de-tema {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  padding: 8px 10px;
-  font-size: 12.5px;
+  gap: 8px;
   white-space: nowrap;
 }
 
-.selector-de-tema__icono {
+.boton-de-tema__icono {
   flex: none;
-}
-
-/* En el lateral (y en el encabezado del celular) no hay lugar para el
-   texto: solo los iconos, con su nombre al pasar el mouse. El texto queda
-   para los lectores de pantalla. */
-.panel-duena__sesion .selector-de-tema button {
-  padding: 8px 12px;
-}
-
-.panel-duena__sesion .selector-de-tema__texto {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 /* ----- Agenda del mes ----- */
@@ -1703,6 +1679,22 @@
   /* El saludo se oculta en el celular; el boton de salir sigue visible. */
   .panel-duena__saludo {
     display: none;
+  }
+
+  /* En el encabezado del celular el tema va solo con su icono, para no
+     tapar el titulo. El nombre queda para los lectores de pantalla y en el
+     aviso al pasar el mouse. */
+  .panel-duena__sesion .boton-de-tema {
+    padding-inline: 12px;
+  }
+
+  .panel-duena__sesion .boton-de-tema__texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .menu-panel {

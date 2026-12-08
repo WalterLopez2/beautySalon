@@ -1,14 +1,13 @@
-// Automatico, Claro u Oscuro. Esta en el login y en el panel, junto a
-// "Cerrar sesion". Sin logica propia: todo lo maneja useTemaDelPanel.
+// Un solo boton con el tema actual (Automatico, Claro u Oscuro): al tocarlo
+// pasa al siguiente. Esta en el login y en el panel, junto a "Cerrar sesion",
+// y se ve igual que ese boton. Sin logica propia: todo lo maneja useTemaDelPanel.
 //
-// Cada opcion lleva un icono y su texto. En el lateral del panel se ven solo
-// los iconos (no hay lugar), con su nombre al pasar el mouse; el texto sigue
-// ahi para los lectores de pantalla.
+// Al pasar el mouse dice a que cambia; los lectores de pantalla oyen el tema
+// actual y el siguiente.
 
 import type { ReactNode } from 'react'
 import {
   almacenDelNavegador,
-  PREFERENCIAS_DE_TEMA,
   type Almacen,
   type PreferenciaDeTema,
 } from '../features/tema/PreferenciaDeTema.ts'
@@ -49,24 +48,20 @@ interface Props {
 }
 
 export function SelectorDeTema({ almacen = almacenDelNavegador(), raiz = document.documentElement }: Props) {
-  const { preferencia, elegir } = useTemaDelPanel(almacen, raiz)
+  const { preferencia, siguiente, cambiar } = useTemaDelPanel(almacen, raiz)
 
   return (
-    <div className="selector-de-vista selector-de-tema" role="group" aria-label="Tema del panel">
-      {PREFERENCIAS_DE_TEMA.map((opcion) => (
-        <button
-          key={opcion}
-          type="button"
-          title={TEXTOS[opcion]}
-          aria-pressed={preferencia === opcion}
-          onClick={() => elegir(opcion)}
-        >
-          <svg className="selector-de-tema__icono" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-            {ICONOS[opcion]}
-          </svg>
-          <span className="selector-de-tema__texto">{TEXTOS[opcion]}</span>
-        </button>
-      ))}
-    </div>
+    <button
+      type="button"
+      className="boton-de-tema"
+      aria-label={`Tema del panel: ${TEXTOS[preferencia]}. Cambiar a ${TEXTOS[siguiente]}`}
+      title={`Cambiar a ${TEXTOS[siguiente]}`}
+      onClick={cambiar}
+    >
+      <svg className="boton-de-tema__icono" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+        {ICONOS[preferencia]}
+      </svg>
+      <span className="boton-de-tema__texto">{TEXTOS[preferencia]}</span>
+    </button>
   )
 }

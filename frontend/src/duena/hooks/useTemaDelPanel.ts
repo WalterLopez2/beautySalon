@@ -6,23 +6,27 @@ import {
   aplicarTema,
   guardarPreferencia,
   leerPreferencia,
+  siguientePreferencia,
   type Almacen,
   type PreferenciaDeTema,
 } from '../features/tema/PreferenciaDeTema.ts'
 
 interface TemaEnPantalla {
   preferencia: PreferenciaDeTema
-  elegir: (preferencia: PreferenciaDeTema) => void
+  siguiente: PreferenciaDeTema
+  cambiar: () => void
 }
 
 export function useTemaDelPanel(almacen: Almacen | null, raiz: HTMLElement): TemaEnPantalla {
   const [preferencia, setPreferencia] = useState(() => leerPreferencia(almacen))
 
-  function elegir(nueva: PreferenciaDeTema): void {
-    setPreferencia(nueva)
-    guardarPreferencia(almacen, nueva)
-    aplicarTema(raiz, nueva)
+  const siguiente = siguientePreferencia(preferencia)
+
+  function cambiar(): void {
+    setPreferencia(siguiente)
+    guardarPreferencia(almacen, siguiente)
+    aplicarTema(raiz, siguiente)
   }
 
-  return { preferencia, elegir }
+  return { preferencia, siguiente, cambiar }
 }

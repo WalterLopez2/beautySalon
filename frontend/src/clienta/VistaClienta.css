@@ -270,21 +270,26 @@
 
 /* ----- Servicios ----- */
 
+/* Las categorias en una sola fila; en el celular se deslizan de lado en vez
+   de ocupar varias filas. */
 .filtro-categorias {
   display: flex;
-  flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 24px;
+  margin: 0 0 28px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .filtro-categorias__opcion {
+  flex: none;
   border: 1px solid var(--color-line);
   border-radius: 999px;
-  padding: 8px 20px;
+  padding: 7px 16px;
   background: none;
   color: var(--color-ink);
   font: inherit;
-  font-size: 15px;
+  font-size: 14px;
+  white-space: nowrap;
   cursor: pointer;
   transition: border-color 0.2s, background 0.2s;
 }
@@ -299,23 +304,24 @@
   color: var(--color-background);
 }
 
-/* La carta: grupos por categoria en dos columnas; cada servicio en una linea
-   con puntos hasta la duracion y el precio, como la carta de un salon. */
+/* La carta: grupos por categoria en dos columnas (una en el celular). Cada
+   servicio es el nombre y el precio en una linea, y debajo la duracion y la
+   descripcion, separados solo por una linea fina. */
 .carta {
   columns: 2 340px;
-  column-gap: 48px;
+  column-gap: 56px;
 }
 
 .carta__grupo {
   break-inside: avoid; /* un grupo no se parte entre dos columnas */
-  margin-bottom: 32px;
+  margin-bottom: 36px;
 }
 
 .carta__categoria {
-  margin-bottom: 4px;
+  margin: 0 0 2px;
   color: var(--color-gold);
-  font: 400 13px var(--fuente-texto);
-  letter-spacing: 0.12em;
+  font: 500 12px var(--fuente-texto);
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
@@ -326,46 +332,42 @@
 }
 
 .carta__servicio {
-  border-bottom: 1px solid var(--color-line);
   padding: 14px 0;
+}
+
+.carta__servicio + .carta__servicio {
+  border-top: 1px solid var(--color-line);
 }
 
 .carta__linea {
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  justify-content: space-between;
+  gap: 16px;
 }
 
 .carta__nombre {
   margin: 0;
-  font: 500 22px/1.25 var(--fuente-titulos);
-}
-
-/* La linea punteada ocupa el espacio que sobra entre el nombre y el precio. */
-.carta__puntos {
-  flex: 1;
-  min-width: 16px;
-  border-bottom: 1px dotted var(--color-muted);
-  transform: translateY(-5px);
-}
-
-.carta__detalle {
-  flex-shrink: 0;
-  color: var(--color-muted);
-  font-size: 14px;
-  white-space: nowrap;
+  font: 500 21px/1.25 var(--fuente-titulos);
 }
 
 .carta__precio {
+  flex: none;
   color: var(--color-ink);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 500;
+  white-space: nowrap;
 }
 
 .carta__descripcion {
   margin: 4px 0 0;
   color: var(--color-muted);
-  font-size: 15px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.carta__duracion {
+  color: var(--color-gold);
 }
 
 /* ----- Nuestra esencia: el texto de la duena, centrado y con su firma ----- */
@@ -513,46 +515,64 @@
   font: 400 15px var(--fuente-texto);
 }
 
+/* Filas simples en dos columnas (una en el celular), sin cajas: el nombre a
+   la izquierda, la duracion y el precio a la derecha. */
 .opciones-servicio {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 4px 16px;
   margin-top: 12px;
 }
 
 .opcion-servicio {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  column-gap: 10px;
+  position: relative;
+  display: flex;
   align-items: center;
-  border: 1px solid var(--color-line);
-  border-radius: 14px;
-  padding: 12px 14px;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  padding: 10px 14px;
+  line-height: 1.35;
   cursor: pointer;
   transition: border-color 0.2s, background 0.2s;
 }
 
-.opcion-servicio:hover,
-.opcion-servicio:has(input:checked) {
-  border-color: var(--color-gold);
+.opcion-servicio:hover {
+  background: var(--color-sand);
 }
 
 .opcion-servicio:has(input:checked) {
+  border-color: var(--color-gold);
   background: var(--color-background);
 }
 
+/* El radio sigue ahi para el teclado y los lectores de pantalla. */
 .opcion-servicio input {
-  grid-row: span 2;
-  accent-color: var(--color-gold);
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.opcion-servicio:has(input:focus-visible) {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
 }
 
 .opcion-servicio__nombre {
   font-weight: 400;
 }
 
+.opcion-servicio:has(input:checked) .opcion-servicio__nombre {
+  color: var(--color-gold);
+  font-weight: 500;
+}
+
 .opcion-servicio__detalle {
+  flex: none;
   color: var(--color-muted);
-  font-size: 14px;
+  font-size: 13px;
+  white-space: nowrap;
 }
 
 .campo {

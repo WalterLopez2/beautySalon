@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 //
-// Prueba de componente del selector de tema del panel: Automatico, Claro u
-// Oscuro. Al elegir, cambia el tema de toda la pagina (<html data-tema>) y lo
-// recuerda en este equipo.
+// Prueba de componente del boton de tema del panel: un solo boton que muestra
+// el tema actual (Automatico, Claro u Oscuro) y, al tocarlo, pasa al
+// siguiente. Cambia el tema de toda la pagina (<html data-tema>) y lo recuerda
+// en este equipo.
 //
 // Doble de prueba: el almacen es un fake en memoria y la raiz es un <html>
 // propio, asi la prueba no toca el documento ni el localStorage reales.
@@ -24,50 +25,51 @@ function dibujar(guardado: Record<string, string> = {}) {
   return { almacen, raiz }
 }
 
-const opcion = (nombre: string) => screen.getByRole('button', { name: nombre })
-const elegida = () => screen.getAllByRole('button').find((boton) => boton.getAttribute('aria-pressed') === 'true')?.textContent
+const boton = () => screen.getByRole('button', { name: /^Tema del panel/ })
 
 afterEach(cleanup)
 
 describe('SelectorDeTema', () => {
-  it('ofrece Automatico, Claro y Oscuro, en un grupo con nombre', () => {
+  it('es un solo boton', () => {
     dibujar()
 
-    expect(screen.getByRole('group', { name: 'Tema del panel' })).toBeTruthy()
-    expect(screen.getAllByRole('button').map((boton) => boton.textContent)).toEqual(['Automatico', 'Claro', 'Oscuro'])
+    expect(screen.getAllByRole('button')).toHaveLength(1)
   })
 
-  it('la primera vez marca Automatico', () => {
+  it('la primera vez muestra Automatico y dice a que cambia', () => {
     dibujar()
 
-    expect(elegida()).toBe('Automatico')
+    expect(boton().textContent).toBe('Automatico')
+    expect(boton().getAttribute('aria-label')).toBe('Tema del panel: Automatico. Cambiar a Claro')
+    expect(boton().getAttribute('title')).toBe('Cambiar a Claro')
   })
 
-  it('marca lo que se eligio la vez anterior en este equipo', () => {
+  it('muestra lo que se eligio la vez anterior en este equipo', () => {
     dibujar({ 'tema-del-panel': 'oscuro' })
 
-    expect(elegida()).toBe('Oscuro')
+    expect(boton().textContent).toBe('Oscuro')
   })
 
-  it('al elegir Oscuro cambia el tema y lo recuerda', () => {
+  it('al tocarlo pasa al siguiente, lo aplica y lo recuerda', () => {
     // Arrange
     const { almacen, raiz } = dibujar()
 
     // Act
-    fireEvent.click(opcion('Oscuro'))
+    fireEvent.click(boton())
 
     // Assert
-    expect(raiz.dataset.tema).toBe('oscuro')
-    expect(almacen.datos['tema-del-panel']).toBe('oscuro')
-    expect(elegida()).toBe('Oscuro')
+    expect(boton().textContent).toBe('Claro')
+    expect(raiz.dataset.tema).toBe('claro')
+    expect(almacen.datos['tema-del-panel']).toBe('claro')
   })
 
-  it('al volver a Automatico manda otra vez el celular o la compu', () => {
-    const { raiz } = dibujar({ 'tema-del-panel': 'claro' })
+  it('de Oscuro vuelve a Automatico: manda otra vez el celular o la compu', () => {
+    const { raiz, almacen } = dibujar({ 'tema-del-panel': 'oscuro' })
 
-    fireEvent.click(opcion('Automatico'))
+    fireEvent.click(boton())
 
+    expect(boton().textContent).toBe('Automatico')
     expect(raiz.hasAttribute('data-tema')).toBe(false)
-    expect(elegida()).toBe('Automatico')
+    expect(almacen.datos['tema-del-panel']).toBe('automatico')
   })
 })

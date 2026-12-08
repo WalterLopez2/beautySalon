@@ -60,7 +60,7 @@ describe('VistaDuena: pantalla segun la sesion', () => {
     expect(screen.getByLabelText('Usuario')).toBeTruthy()
     expect(screen.queryByText('Mi panel')).toBeNull()
     // El tema tambien se elige desde el login.
-    expect(screen.getByRole('group', { name: 'Tema del panel' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^Tema del panel/ })).toBeTruthy()
   })
 
   it('si el servidor acepta la sesion, muestra el panel con el nombre de la duena', async () => {
@@ -75,7 +75,7 @@ describe('VistaDuena: pantalla segun la sesion', () => {
     expect(screen.getByText('Mi panel')).toBeTruthy()
     expect(screen.queryByRole('heading', { name: 'Panel del salon' })).toBeNull()
     // Junto a "Cerrar sesion", para cambiar el tema sin salir del panel.
-    expect(screen.getByRole('group', { name: 'Tema del panel' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^Tema del panel/ })).toBeTruthy()
   })
 
   it('sin conexion no entra al panel: muestra el login con un aviso', async () => {

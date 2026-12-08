@@ -12,6 +12,7 @@ import {
   aplicarTema,
   guardarPreferencia,
   leerPreferencia,
+  siguientePreferencia,
   type Almacen,
 } from '../../../../src/duena/features/tema/PreferenciaDeTema.ts'
 
@@ -86,5 +87,13 @@ describe('aplicarTema', () => {
     aplicarTema(raiz, 'automatico')
 
     expect(raiz.hasAttribute('data-tema')).toBe(false)
+  })
+})
+
+describe('siguientePreferencia', () => {
+  it('un solo boton da la vuelta: Automatico, Claro, Oscuro y otra vez Automatico', () => {
+    expect(siguientePreferencia('automatico')).toBe('claro')
+    expect(siguientePreferencia('claro')).toBe('oscuro')
+    expect(siguientePreferencia('oscuro')).toBe('automatico')
   })
 })

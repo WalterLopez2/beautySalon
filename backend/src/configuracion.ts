@@ -104,6 +104,22 @@ export function leerConfiguracionDeBaseDeDatos(entorno: Entorno = process.env): 
   };
 }
 
+// Las migraciones crean y cambian tablas, asi que entran con el usuario dueno
+// (MIGRACIONES_DB_USER). La API entra con su propio usuario (DB_USER), que no
+// puede hacerlo ni saltarse RLS. Sin las variables (tu computadora) se usa el
+// mismo usuario para las dos cosas.
+export function leerConfiguracionDeMigraciones(entorno: Entorno = process.env): PoolConfig {
+  const usuario = entorno.MIGRACIONES_DB_USER?.trim();
+  const contrasena = entorno.MIGRACIONES_DB_PASSWORD;
+  const configuracion = leerConfiguracionDeBaseDeDatos(entorno);
+
+  if (!usuario && !contrasena) return configuracion;
+  if (!usuario || !contrasena) {
+    throw new Error('MIGRACIONES_DB_USER y MIGRACIONES_DB_PASSWORD van juntas: falta una de las dos.');
+  }
+  return { ...configuracion, user: usuario, password: contrasena };
+}
+
 // Con DB_SSL=true la conexion con PostgreSQL va cifrada (telefonos, nombres y
 // citas no viajan en texto plano) y se verifica el certificado del servidor:
 // sin esa verificacion, cualquiera en el camino podria hacerse pasar por la

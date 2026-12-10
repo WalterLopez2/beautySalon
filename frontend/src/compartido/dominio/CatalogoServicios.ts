@@ -4,6 +4,10 @@
 import type { ServicioDTO } from '../tipos/api.ts'
 import { Servicio } from './Servicio.ts'
 
+// Orden de diccionario en espanol: una categoria con tilde va junto a su
+// letra y las minusculas no quedan despues de todas las mayusculas.
+const ORDEN_DE_DICCIONARIO = new Intl.Collator('es')
+
 export interface GrupoDeServicios {
   categoria: string
   servicios: readonly Servicio[]
@@ -33,7 +37,7 @@ export class CatalogoServicios {
   }
 
   categorias(): string[] {
-    return [...new Set(this.servicios.map((servicio) => servicio.categoria))].sort()
+    return [...new Set(this.servicios.map((servicio) => servicio.categoria))].sort(ORDEN_DE_DICCIONARIO.compare)
   }
 
   // Un grupo por categoria, en el mismo orden que categorias().

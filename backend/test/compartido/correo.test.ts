@@ -10,7 +10,7 @@ describe('esCorreoValido', () => {
     expect(esCorreoValido(correo)).toBe(true);
   });
 
-  it.each(['', 'ana', 'ana@', '@correo.com', 'ana@correo', 'ana@.com', 'ana@correo.', 'ana@@correo.com', 'ana@co@rreo.com', 'ana @correo.com', 'ana@cor reo.com', 'ana@correo.com\n'])(
+  it.each(['', 'ana', 'ana@', '@correo.com', 'ana@correo', 'ana@.com', 'ana@correo.', 'ana@@correo.com', 'ana@co@rreo.com', 'ana@correo.com@otro', 'ana @correo.com', 'ana@cor reo.com', 'ana@correo.com\n'])(
     'rechaza %j',
     (correo) => {
       expect(esCorreoValido(correo)).toBe(false);

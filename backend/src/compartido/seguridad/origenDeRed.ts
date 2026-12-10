@@ -46,7 +46,7 @@ function gruposDeIPv6(direccion: string): string[] {
 
 function aIPv4(grupos: string[]): string {
   return grupos
-    .map((grupo) => parseInt(grupo, 16))
+    .map((grupo) => Number.parseInt(grupo, 16))
     .flatMap((valor) => [valor >> 8, valor & 0xff])
     .join('.');
 }

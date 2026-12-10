@@ -11,11 +11,18 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
 const NOMBRE_SENSIBLE = /(PASS|CONTRASENA|SECRET|SECRETO|CLAVE|KEY|TOKEN|USER|USUARIO|CREDENCIAL)/i;
-const URL_CON_CREDENCIALES = /[a-z][a-z0-9+.-]*:\/\/[^\s:/@]+:[^\s@/]+@/i;
+// "//usuario:contrasena@" en cualquier URL. Sin el esquema delante (https:,
+// postgres:...), que obligaba a reintentar desde cada letra: con "//" como
+// ancla y clases que no se pisan, la busqueda es lineal (SonarCloud S8786).
+const URL_CON_CREDENCIALES = /\/\/[^\s:/@]+:[^\s/@]+@/;
 const ES_ENV = /(^|\/)\.env(\.[^/]*)?$/;
 const ES_EJEMPLO = /\.env\.example$/;
 
-const archivosSeguidos = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' })
+// git se busca en el PATH a proposito: este script corre en el CI de GitHub y
+// en la computadora de quien desarrolla, siempre sobre su propio repositorio,
+// y no recibe datos de afuera. No hay una ruta fija de git que sirva en
+// Windows, macOS y Linux.
+const archivosSeguidos = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' }) // NOSONAR (S4036)
   .split('\0')
   .filter(Boolean);
 

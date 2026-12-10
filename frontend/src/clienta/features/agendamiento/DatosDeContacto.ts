@@ -2,9 +2,9 @@
 // del `Cliente` del backend: nombre y telefono obligatorios, correo opcional.
 
 import type { ContactoDTO } from '../../../compartido/tipos/api.ts'
+import { esCorreoValido } from '../../../compartido/utils/correo.ts'
 import { TELEFONO_INVALIDO, esTelefonoValido } from '../../../compartido/utils/telefono.ts'
 
-const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export class DatosDeContacto {
   readonly nombre: string
@@ -40,7 +40,7 @@ export class DatosDeContacto {
     if (!esTelefonoValido(this.telefono)) {
       errores.push(TELEFONO_INVALIDO)
     }
-    if (this.correo.trim() && !CORREO.test(this.correo.trim())) {
+    if (this.correo.trim() && !esCorreoValido(this.correo.trim())) {
       errores.push('El correo electronico no es valido.')
     }
     return errores

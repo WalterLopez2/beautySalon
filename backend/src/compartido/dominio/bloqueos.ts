@@ -67,7 +67,8 @@ export function fechasCerradas(bloqueos: readonly DatosBloqueo[], desde: string,
       cerradas.add(fecha);
     }
   }
-  return [...cerradas].sort();
+  // Fechas YYYY-MM-DD: el orden del texto es el orden del calendario.
+  return [...cerradas].sort((a, b) => a.localeCompare(b));
 }
 
 // ----- Reglas que usa la duena al crear un bloqueo -----

@@ -324,6 +324,110 @@
   text-transform: uppercase;
 }
 
+/* ----- Inicio: tres numeros y lo que sigue hoy ----- */
+
+.inicio-panel {
+  display: grid;
+  gap: 28px;
+}
+
+.inicio-panel__fecha {
+  color: var(--color-muted);
+}
+
+.inicio-panel__fecha::first-letter {
+  text-transform: uppercase;
+}
+
+.inicio-panel__datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 12px;
+}
+
+.inicio-panel__dato {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  border: 1px solid var(--color-line);
+  border-radius: 18px;
+  padding: 18px 20px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  text-align: left;
+}
+
+.inicio-panel__dato:hover {
+  border-color: var(--color-gold);
+}
+
+.inicio-panel__dato strong {
+  font-family: var(--fuente-titulos);
+  font-size: clamp(26px, 3.4vw, 34px);
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.inicio-panel__dato span {
+  color: var(--color-muted);
+  font-size: 14px;
+}
+
+/* Si hay solicitudes esperando, el numero se ve en dorado. */
+.inicio-panel__dato[data-destacado] strong {
+  color: var(--color-gold);
+}
+
+.inicio-panel__sigue {
+  display: grid;
+  gap: 8px;
+}
+
+.inicio-panel__sigue h3 {
+  font-size: 20px;
+}
+
+.inicio-panel__vacio {
+  color: var(--color-muted);
+}
+
+.inicio-panel__lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inicio-panel__cita {
+  display: grid;
+  grid-template-columns: 96px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid var(--color-line);
+  padding: 12px 0;
+}
+
+.inicio-panel__hora {
+  color: var(--color-gold);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.inicio-panel__servicio {
+  display: block;
+  color: var(--color-muted);
+  font-size: 14px;
+}
+
+.inicio-panel__etiqueta {
+  border: 1px solid var(--color-gold);
+  border-radius: 999px;
+  padding: 2px 10px;
+  color: var(--color-gold);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
 /* ----- Agenda: solicitudes por confirmar ----- */
 
 .solicitudes {
@@ -1617,6 +1721,24 @@
 /* ----- Pantallas chicas: el menu pasa arriba y se desliza de lado ----- */
 
 @media (max-width: 820px) {
+  /* Los dos conteos lado a lado; el dinero, que es mas largo, debajo. */
+  .inicio-panel__datos {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .inicio-panel__dato:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .inicio-panel__cita {
+    grid-template-columns: 92px 1fr;
+  }
+
+  .inicio-panel__etiqueta {
+    grid-column: 2;
+    justify-self: start;
+  }
+
   .mes-agenda {
     padding: 12px 8px;
   }

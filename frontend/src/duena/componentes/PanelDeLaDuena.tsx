@@ -13,6 +13,7 @@ import { SeccionCatalogo } from './catalogo/SeccionCatalogo.tsx'
 import { SeccionClientas } from './clientas/SeccionClientas.tsx'
 import { SeccionHorario } from './horario/SeccionHorario.tsx'
 import { SeccionIngresos } from './ingresos/SeccionIngresos.tsx'
+import { SeccionInicio } from './inicio/SeccionInicio.tsx'
 import { SeccionPreguntas } from './preguntas/SeccionPreguntas.tsx'
 import { SeccionSalon } from './salon/SeccionSalon.tsx'
 
@@ -26,6 +27,12 @@ export function PanelDeLaDuena({ sesion, aviso, onCerrarSesion }: Props) {
   const [seccion, setSeccion] = useState<IdDeSeccion>(SECCION_INICIAL)
   // La fecha se comparte entre agenda e ingresos: al cambiar de seccion no se pierde.
   const [fecha, setFecha] = useState(hoy())
+
+  // Desde el inicio, la agenda y los ingresos abren en el dia de hoy.
+  function irDesdeElInicio(destino: IdDeSeccion): void {
+    setFecha(hoy())
+    setSeccion(destino)
+  }
 
   return (
     <div className="panel-duena">
@@ -49,6 +56,7 @@ export function PanelDeLaDuena({ sesion, aviso, onCerrarSesion }: Props) {
         )}
 
         <main id="contenido-del-panel" className="panel-duena__contenido">
+          {seccion === 'inicio' && <SeccionInicio onIr={irDesdeElInicio} />}
           {seccion === 'agenda' && <SeccionAgenda fecha={fecha} onCambiarFecha={setFecha} />}
           {seccion === 'clientas' && <SeccionClientas />}
           {seccion === 'catalogo' && <SeccionCatalogo />}

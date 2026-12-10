@@ -1,5 +1,5 @@
 {
-  "generado_at": "2026-12-08T01:30:34.231Z",
+  "generado_at": "2026-12-10T03:41:01.479Z",
   "motor": "postgres",
   "tablas": [
     {
@@ -57,7 +57,7 @@
     },
     {
       "nombre": "citas",
-      "filas": 0,
+      "filas": 1,
       "columnas": [
         {
           "nombre": "id",
@@ -149,7 +149,7 @@
     },
     {
       "nombre": "clientes",
-      "filas": 0,
+      "filas": 1,
       "columnas": [
         {
           "nombre": "id",
@@ -376,7 +376,7 @@
     },
     {
       "nombre": "migraciones",
-      "filas": 12,
+      "filas": 13,
       "columnas": [
         {
           "nombre": "nombre",

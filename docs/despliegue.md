@@ -49,11 +49,48 @@ Ninguno está en el repositorio:
 
 | Variable | Dónde vive |
 |---|---|
-| `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Se pegaron a mano en Render (`sync: false`) desde Neon |
+| `DB_HOST`, `DB_NAME` | Se pegaron a mano en Render (`sync: false`) desde Neon |
+| `DB_USER`, `DB_PASSWORD` | El usuario de la API (`api_del_salon`). La contraseña la inventó `pnpm crear-usuario-api` y se pegó en Render |
+| `MIGRACIONES_DB_USER`, `MIGRACIONES_DB_PASSWORD` | El dueño de las tablas (`neondb_owner`), solo para las migraciones |
 | `TOKEN_SECRETO` | Lo generó Render (`generateValue`): nadie lo llegó a ver |
 | `SOLO_HTTPS`, `DB_SSL` | En `render.yaml`: no son secretos |
 
-Si un secreto se filtra, se cambia en su origen (Neon: *Reset password*; Render: *Environment*) y se vuelve a desplegar.
+Si un secreto se filtra, se cambia en su origen y se vuelve a desplegar:
+- `neondb_owner`: Neon → *Reset password*, y se pega en `MIGRACIONES_DB_PASSWORD`.
+- `api_del_salon`: se corre otra vez `pnpm crear-usuario-api api_del_salon` (le da una contraseña nueva) y se pega en `DB_PASSWORD`.
+- `TOKEN_SECRETO`: Render → *Environment* → *Generate*. Cierra todas las sesiones de la dueña.
+
+## Dos usuarios en la base
+
+La API **no** entra con el dueño de las tablas. En Neon, `neondb_owner` tiene `BYPASSRLS`: con él, las políticas RLS existirían pero no frenarían nada (lo mostró `pnpm exportar-esquema`). Por eso hay dos usuarios:
+
+| | `neondb_owner` (migraciones) | `api_del_salon` (la API) |
+|---|---|---|
+| Variables en Render | `MIGRACIONES_DB_USER`, `MIGRACIONES_DB_PASSWORD` | `DB_USER`, `DB_PASSWORD` |
+| Cuándo entra | Al arrancar, para aplicar las migraciones que falten | Siempre, para atender cada pedido |
+| Crear, cambiar o borrar tablas | Sí | No |
+| Saltarse RLS | Sí (`BYPASSRLS`) | No |
+| Borrar citas o cuentas | — | No: no tiene permiso de `DELETE` y además RLS lo impide |
+| Borrar bloqueos, preguntas, horario, logo | — | Sí, la dueña los quita desde el panel |
+
+Los permisos de la API viven en el grupo `salon_api` (migración `013_usuario_de_la_api.sql`), que no tiene contraseña. `api_del_salon` solo pertenece a ese grupo. Lo prueba el CI contra un PostgreSQL de verdad (`backend/test/sql/usuario-de-la-api.sql`), y la imagen de producción del CI arranca igual que en Render: migraciones con el dueño y API con su usuario.
+
+**Crear el usuario (o darle una contraseña nueva).** En una ventana nueva de CMD, entrando con el dueño:
+
+```
+set DB_HOST=el-host-de-neon
+set DB_NAME=neondb
+set DB_USER=neondb_owner
+set DB_PASSWORD=la-contrasena-de-neondb_owner
+set DB_SSL=true
+pnpm crear-usuario-api api_del_salon
+```
+
+La contraseña nueva aparece una sola vez: se pega en `DB_PASSWORD` de Render y se cierra la ventana. El script se niega a tocar al usuario con el que se entró y, al final, comprueba que el usuario nuevo no se salta RLS.
+
+**Comprobarlo.** Con `DB_USER=api_del_salon` y su contraseña, `pnpm exportar-esquema` debe decir: `RLS se le aplica a api_del_salon: las politicas lo frenan.`
+
+**Volver atrás.** Si algo falla, en Render se pone `DB_USER` = `neondb_owner` con su contraseña y se guarda: todo vuelve a funcionar como antes, sin la protección extra.
 
 ## Crear o cambiar la cuenta de la dueña en producción
 

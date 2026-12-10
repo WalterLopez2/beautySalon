@@ -11,12 +11,14 @@
     "crear-duena": "tsx src/scripts/crearDuena.ts",
     "exportar-esquema": "tsx src/scripts/exportarEsquema.ts",
     "crear-usuario-api": "tsx src/scripts/crearUsuarioDeLaApi.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "cobertura": "vitest run --coverage --coverage.include=src/** --coverage.reporter=lcov --coverage.reporter=text-summary"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
     "@types/node": "^24.19.2",
     "@types/pg": "^8.23.1",
+    "@vitest/coverage-v8": "^5.1.0",
     "typescript": "~7.0.2",
     "vitest": "^5.1.0"
   },

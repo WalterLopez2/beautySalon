@@ -20,6 +20,10 @@ lib-cov
 
 # Coverage directory used by tools like istanbul
 coverage
+# ...salvo el reporte unido de la raiz (pnpm cobertura), que lee el curso.
+!/coverage/
+/coverage/*
+!/coverage/lcov.info
 *.lcov
 
 # nyc test coverage

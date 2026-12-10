@@ -11,6 +11,7 @@
     "exportar-esquema": "pnpm --filter backend exportar-esquema",
     "crear-usuario-api": "pnpm --filter backend crear-usuario-api",
     "test": "pnpm -r test",
+    "cobertura": "pnpm -r cobertura && node scripts/unir-cobertura.mjs",
     "verificar:secretos": "node scripts/verificar-secretos.mjs"
   },
   "license": "ISC"

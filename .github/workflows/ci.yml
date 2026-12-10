@@ -132,6 +132,18 @@ jobs:
       # historial de migraciones no se pueden borrar. La prueba se deshace sola.
       - name: Probar que nadie puede borrar citas ni cuentas
         run: docker compose exec -T db psql -v ON_ERROR_STOP=1 -U salon_ci -d beautysalon < backend/test/sql/rls-sin-borrados.sql
+      # El usuario de la API (grupo salon_api, migracion 013): hace su trabajo,
+      # pero no borra citas ni cuentas, no cambia tablas y no se salta RLS.
+      - name: Probar los permisos del usuario de la API
+        run: docker compose exec -T db psql -v ON_ERROR_STOP=1 -U salon_ci -d beautysalon < backend/test/sql/usuario-de-la-api.sql
+      # Crea el usuario de la API como en Neon, con el script de la duena del
+      # proyecto. La contrasena sale por stdout y se oculta del log.
+      - name: Crear el usuario de la API
+        run: |
+          set -euo pipefail
+          CLAVE_API=$(docker compose run --rm -T migraciones node_modules/.bin/tsx src/scripts/crearUsuarioDeLaApi.ts api_del_salon)
+          echo "::add-mask::$CLAVE_API"
+          echo "CLAVE_API=$CLAVE_API" >> "$GITHUB_ENV"
       # El export del esquema (docs/db-export.json) contra la base de compose:
       # lee el catalogo de verdad y cumple lo que pide el curso.
       - name: Exportar el esquema y revisarlo
@@ -152,7 +164,9 @@ jobs:
       - name: Probar la imagen en modo produccion
         run: |
           set -euo pipefail
-          docker run --detach --name salon-produccion --network beautysalon_default             --env-file .env -e DB_HOST=db -e DB_NAME=beautysalon -e SOLO_HTTPS=true             -p 127.0.0.1:3000:3000 beautysalon-api
+          # Como en Render: las migraciones con el dueno y la API con su usuario.
+          source .env
+          docker run --detach --name salon-produccion --network beautysalon_default             --env-file .env -e DB_HOST=db -e DB_NAME=beautysalon -e SOLO_HTTPS=true             -e MIGRACIONES_DB_USER="$DB_USER" -e MIGRACIONES_DB_PASSWORD="$DB_PASSWORD"             -e DB_USER=api_del_salon -e DB_PASSWORD="$CLAVE_API"             -p 127.0.0.1:3000:3000 beautysalon-api
           for intento in $(seq 1 60); do
             if curl -fsS http://127.0.0.1:3000/api/salud > /dev/null; then break; fi
             sleep 2
@@ -166,6 +180,8 @@ jobs:
           echo "$encabezados" | grep -qi '^strict-transport-security:'
           # Las migraciones corrieron antes de levantar: la API lee la base.
           curl -fsS "${COMO_EL_PROXY[@]}" http://127.0.0.1:3000/api/servicios | grep -q '^\[\]$'
+          # La API entra con su propio usuario, y a ese usuario se le aplica RLS.
+          docker exec salon-produccion node_modules/.bin/tsx src/scripts/exportarEsquema.ts /dev/null 2>&1             | grep -q 'RLS se le aplica a api_del_salon'
           # Sin HTTPS no responde datos.
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/api/servicios)" = 403
           echo "La imagen de produccion responde como se espera."

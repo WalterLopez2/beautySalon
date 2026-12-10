@@ -2,7 +2,11 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { leerConfiguracion, leerConfiguracionDeBaseDeDatos } from '../src/configuracion';
+import {
+  leerConfiguracion,
+  leerConfiguracionDeBaseDeDatos,
+  leerConfiguracionDeMigraciones,
+} from '../src/configuracion';
 
 const ENTORNO_MINIMO = { DB_NAME: 'beautysalon', DB_USER: 'salon' };
 
@@ -29,6 +33,51 @@ describe('SSL de la base de datos', () => {
 
   it('no arranca si el valor tiene un error de tipeo', () => {
     expect(() => sslCon('ture')).toThrow('DB_SSL debe ser true o false');
+  });
+});
+
+// Las migraciones crean y cambian tablas: corren con el usuario dueno. La API
+// entra con su propio usuario, que no puede hacerlo ni saltarse RLS.
+describe('usuario de las migraciones', () => {
+  const ENTORNO = { ...ENTORNO_MINIMO, DB_USER: 'api_del_salon', DB_PASSWORD: 'clave-api' };
+
+  it('sin MIGRACIONES_DB_USER usa el mismo usuario que la API (tu computadora)', () => {
+    const configuracion = leerConfiguracionDeMigraciones(ENTORNO);
+
+    expect(configuracion.user).toBe('api_del_salon');
+    expect(configuracion.password).toBe('clave-api');
+  });
+
+  it('con MIGRACIONES_DB_USER y MIGRACIONES_DB_PASSWORD entra con el dueno', () => {
+    const configuracion = leerConfiguracionDeMigraciones({
+      ...ENTORNO,
+      MIGRACIONES_DB_USER: 'neondb_owner',
+      MIGRACIONES_DB_PASSWORD: 'clave-dueno',
+    });
+
+    expect(configuracion).toEqual({
+      ...leerConfiguracionDeBaseDeDatos(ENTORNO),
+      user: 'neondb_owner',
+      password: 'clave-dueno',
+    });
+  });
+
+  it('la API sigue entrando con su propio usuario', () => {
+    const configuracion = leerConfiguracionDeBaseDeDatos({ ...ENTORNO, MIGRACIONES_DB_USER: 'neondb_owner' });
+
+    expect(configuracion.user).toBe('api_del_salon');
+  });
+
+  it('no arranca si falta la contrasena del dueno', () => {
+    expect(() => leerConfiguracionDeMigraciones({ ...ENTORNO, MIGRACIONES_DB_USER: 'neondb_owner' })).toThrow(
+      'MIGRACIONES_DB_USER y MIGRACIONES_DB_PASSWORD van juntas',
+    );
+  });
+
+  it('no arranca si falta el usuario dueno', () => {
+    expect(() => leerConfiguracionDeMigraciones({ ...ENTORNO, MIGRACIONES_DB_PASSWORD: 'clave-dueno' })).toThrow(
+      'MIGRACIONES_DB_USER y MIGRACIONES_DB_PASSWORD van juntas',
+    );
   });
 });
 

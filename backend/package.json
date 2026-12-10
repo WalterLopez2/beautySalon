@@ -10,6 +10,7 @@
     "db:preparar": "tsx src/scripts/prepararBaseDeDatos.ts",
     "crear-duena": "tsx src/scripts/crearDuena.ts",
     "exportar-esquema": "tsx src/scripts/exportarEsquema.ts",
+    "crear-usuario-api": "tsx src/scripts/crearUsuarioDeLaApi.ts",
     "test": "vitest run"
   },
   "devDependencies": {

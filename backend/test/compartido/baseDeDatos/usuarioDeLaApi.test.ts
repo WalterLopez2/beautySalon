@@ -84,7 +84,7 @@ describe('PrepararUsuarioDeLaApi', () => {
     },
   );
 
-  it.each(["abc'; ALTER ROLE neondb_owner PASSWORD 'x", 'corta'])(
+  it.each(["abc'; ALTER ROLE neondb_owner PASSWORD 'x", `${'a'.repeat(40)}'`, 'corta'])(
     'rechaza la contrasena %j sin tocar la base',
     async (contrasena) => {
       const { consultor, consultas } = baseFalsa();

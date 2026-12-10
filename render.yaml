@@ -27,6 +27,7 @@ services:
       - key: DB_SSL
         value: 'true'
       # Datos de conexion de Neon: se pegan en Render al crear el servicio.
+      # DB_USER y DB_PASSWORD son los del usuario de la API.
       - key: DB_HOST
         sync: false
       - key: DB_NAME
@@ -34,6 +35,12 @@ services:
       - key: DB_USER
         sync: false
       - key: DB_PASSWORD
+        sync: false
+      # Las migraciones entran con el dueno de las tablas (neondb_owner); la
+      # API, con su propio usuario sin BYPASSRLS (DB_USER, pnpm crear-usuario-api).
+      - key: MIGRACIONES_DB_USER
+        sync: false
+      - key: MIGRACIONES_DB_PASSWORD
         sync: false
       # Firma de las sesiones de la duena: la genera Render.
       - key: TOKEN_SECRETO

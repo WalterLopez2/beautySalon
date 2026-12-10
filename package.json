@@ -9,6 +9,7 @@
     "db:preparar": "pnpm --filter backend db:preparar",
     "crear-duena": "pnpm --filter backend crear-duena",
     "exportar-esquema": "pnpm --filter backend exportar-esquema",
+    "crear-usuario-api": "pnpm --filter backend crear-usuario-api",
     "test": "pnpm -r test",
     "verificar:secretos": "node scripts/verificar-secretos.mjs"
   },

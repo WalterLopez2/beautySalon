@@ -3,6 +3,7 @@
 // agrega como componente en `clienta/componentes` y toma sus datos de los
 // hooks de `clienta/hooks`.
 
+import { useState } from 'react'
 import { BotonDeWhatsApp } from './componentes/BotonDeWhatsApp.tsx'
 import { Encabezado } from './componentes/Encabezado.tsx'
 import { PieDePagina } from './componentes/PieDePagina.tsx'
@@ -13,6 +14,7 @@ import { SeccionMisCitas } from './componentes/misCitas/SeccionMisCitas.tsx'
 import { SeccionPreguntasFrecuentes } from './componentes/SeccionPreguntasFrecuentes.tsx'
 import { SeccionReservar } from './componentes/reservar/SeccionReservar.tsx'
 import { SeccionServicios } from './componentes/servicios/SeccionServicios.tsx'
+import type { PedidoDeServicio } from './features/agendamiento/PedidoDeServicio.ts'
 import { useCatalogoServicios } from './hooks/useCatalogoServicios.ts'
 import { useSalon } from './hooks/useSalon.ts'
 import { useSeccionActual } from './hooks/useSeccionActual.ts'
@@ -27,6 +29,8 @@ import '@fontsource/pinyon-script/latin-400.css'
 import './VistaClienta.css'
 
 export default function VistaClienta() {
+  // El servicio que la clienta toca en "Servicios" llega elegido a "Reservar".
+  const [servicioPedido, setServicioPedido] = useState<PedidoDeServicio | null>(null)
   // El catalogo se pide una sola vez y lo comparten las secciones que lo usan.
   const catalogoEnPantalla = useCatalogoServicios()
   const salonEnPantalla = useSalon()
@@ -39,9 +43,16 @@ export default function VistaClienta() {
       <Encabezado marca={salon?.marca ?? ''} logo={salon?.logo ?? null} seccionActual={seccionActual} />
       <Portada salonEnPantalla={salonEnPantalla} />
       <main>
-        <SeccionServicios catalogoEnPantalla={catalogoEnPantalla} />
+        <SeccionServicios
+          catalogoEnPantalla={catalogoEnPantalla}
+          alReservar={(servicio) => setServicioPedido({ servicio })}
+        />
         <SeccionEsencia salon={salon} />
-        <SeccionReservar catalogoEnPantalla={catalogoEnPantalla} salonEnPantalla={salonEnPantalla} />
+        <SeccionReservar
+          catalogoEnPantalla={catalogoEnPantalla}
+          salonEnPantalla={salonEnPantalla}
+          servicioPedido={servicioPedido}
+        />
         <SeccionMisCitas salon={salon} />
         <SeccionPreguntasFrecuentes salon={salon} />
       </main>

@@ -6,6 +6,7 @@
 import type { FormEvent } from 'react'
 import { ListaDeErrores } from '../../../compartido/componentes/ListaDeErrores.tsx'
 import type { Servicio } from '../../../compartido/dominio/Servicio.ts'
+import type { PedidoDeServicio } from '../../features/agendamiento/PedidoDeServicio.ts'
 import type { PlazoDeReserva } from '../../features/agendamiento/PlazoDeReserva.ts'
 import type { HorarioDeAtencion } from '../../features/salon/HorarioDeAtencion.ts'
 import type { Salon } from '../../features/salon/Salon.ts'
@@ -28,9 +29,10 @@ import { SelectorDeServicio } from './SelectorDeServicio.tsx'
 interface Props {
   catalogoEnPantalla: CatalogoEnPantalla
   salonEnPantalla: SalonEnPantalla
+  servicioPedido: PedidoDeServicio | null // el que la clienta eligio en "Servicios"
 }
 
-export function SeccionReservar({ catalogoEnPantalla, salonEnPantalla }: Props) {
+export function SeccionReservar({ catalogoEnPantalla, salonEnPantalla, servicioPedido }: Props) {
   return (
     <section id={SECCIONES.reservar} className="seccion seccion--suave" aria-labelledby="titulo-reservar">
       <div className="contenedor">
@@ -41,7 +43,11 @@ export function SeccionReservar({ catalogoEnPantalla, salonEnPantalla }: Props) 
           Elige el servicio y el dia. Solo te mostraremos las horas que de verdad estan libres.
         </p>
 
-        <ContenidoDeReservar catalogoEnPantalla={catalogoEnPantalla} salonEnPantalla={salonEnPantalla} />
+        <ContenidoDeReservar
+          catalogoEnPantalla={catalogoEnPantalla}
+          salonEnPantalla={salonEnPantalla}
+          servicioPedido={servicioPedido}
+        />
       </div>
     </section>
   )
@@ -49,7 +55,7 @@ export function SeccionReservar({ catalogoEnPantalla, salonEnPantalla }: Props) 
 
 // Cada motivo para no poder reservar tiene su mensaje: un fallo no es lo
 // mismo que un salon cerrado ni que un catalogo vacio.
-function ContenidoDeReservar({ catalogoEnPantalla, salonEnPantalla }: Props) {
+function ContenidoDeReservar({ catalogoEnPantalla, salonEnPantalla, servicioPedido }: Props) {
   const { catalogo } = catalogoEnPantalla
   const { salon } = salonEnPantalla
 
@@ -91,6 +97,7 @@ function ContenidoDeReservar({ catalogoEnPantalla, salonEnPantalla }: Props) {
         horario={salon.horario}
         telefono={salon.telefono}
         salon={salon}
+        servicioPedido={servicioPedido}
       />
     </div>
   )
@@ -102,10 +109,11 @@ interface PropsDelFormulario {
   horario: HorarioDeAtencion
   telefono: string | null
   salon: Salon // para guardar la cita en el calendario de la clienta
+  servicioPedido: PedidoDeServicio | null
 }
 
-function FormularioDeCita({ servicios, plazo, horario, telefono, salon }: PropsDelFormulario) {
-  const agendamiento = useAgendamiento(plazo)
+function FormularioDeCita({ servicios, plazo, horario, telefono, salon, servicioPedido }: PropsDelFormulario) {
+  const agendamiento = useAgendamiento(plazo, undefined, servicioPedido)
   const { solicitud, citaConfirmada, enviando, errores } = agendamiento
   // Vive aqui, y no en el paso de la hora, para poder refrescarla si falla el envio.
   const disponibilidad = useAgendaDelDia(plazo.permite(solicitud.fecha) ? solicitud.fecha : '', solicitud.servicio)

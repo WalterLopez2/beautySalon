@@ -1,9 +1,8 @@
-// Disponibilidad de un dia para un servicio. Que horas ya pasaron lo dice el
+// Disponibilidad de un dia para lo que duran los servicios elegidos. Que horas ya pasaron lo dice el
 // servidor, con el reloj del salon y no el del celular; si la pagina queda
 // abierta, la agenda lo pone al dia con el instante actual.
 
 import { useMemo } from 'react'
-import type { Servicio } from '../../compartido/dominio/Servicio.ts'
 import { useConsulta } from '../../compartido/hooks/useConsulta.ts'
 import { useInstanteActual } from '../../compartido/hooks/useTiempoTranscurrido.ts'
 import { esFechaValida } from '../../compartido/utils/fecha.ts'
@@ -22,7 +21,7 @@ export interface DisponibilidadEnPantalla {
 
 export function useAgendaDelDia(
   fecha: string,
-  servicio: Servicio | null,
+  duracionMin: number, // la suma de los servicios elegidos; 0 = todavia ninguno
   repositorio: RepositorioCitas = contenedor.repositorioCitas,
 ): DisponibilidadEnPantalla {
   // null = todavia no hay un dia que consultar.
@@ -37,7 +36,7 @@ export function useAgendaDelDia(
   const agenda = !cargando && datos?.fecha === fecha ? datos : null
 
   return {
-    horasDisponibles: agenda && servicio ? agenda.horasDisponiblesPara(servicio.duracionMin, ahora) : [],
+    horasDisponibles: agenda && duracionMin > 0 ? agenda.horasDisponiblesPara(duracionMin, ahora) : [],
     salonAbierto: agenda?.estaAbierto() ?? true,
     cargando,
     error,

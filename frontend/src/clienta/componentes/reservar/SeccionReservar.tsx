@@ -116,7 +116,7 @@ function FormularioDeCita({ servicios, plazo, horario, telefono, salon, servicio
   const agendamiento = useAgendamiento(plazo, undefined, servicioPedido)
   const { solicitud, citaConfirmada, enviando, errores } = agendamiento
   // Vive aqui, y no en el paso de la hora, para poder refrescarla si falla el envio.
-  const disponibilidad = useAgendaDelDia(plazo.permite(solicitud.fecha) ? solicitud.fecha : '', solicitud.servicio)
+  const disponibilidad = useAgendaDelDia(plazo.permite(solicitud.fecha) ? solicitud.fecha : '', solicitud.duracionMin())
 
   function agendarOtra(): void {
     agendamiento.reiniciar()
@@ -148,8 +148,9 @@ function FormularioDeCita({ servicios, plazo, horario, telefono, salon, servicio
       <PasoDelFormulario numero={1} titulo="Elige tu servicio">
         <SelectorDeServicio
           servicios={servicios}
-          seleccionado={solicitud.servicio}
-          alElegir={agendamiento.elegirServicio}
+          elegidos={solicitud.servicios}
+          maximo={plazo.maxServiciosPorCita}
+          alAlternar={agendamiento.alternarServicio}
         />
       </PasoDelFormulario>
 
@@ -164,7 +165,7 @@ function FormularioDeCita({ servicios, plazo, horario, telefono, salon, servicio
 
       <PasoDelFormulario numero={3} titulo="Elige la hora">
         <SelectorDeHora
-          servicio={solicitud.servicio}
+          hayServicios={solicitud.servicios.length > 0}
           fecha={solicitud.fecha}
           plazo={plazo}
           disponibilidad={disponibilidad}

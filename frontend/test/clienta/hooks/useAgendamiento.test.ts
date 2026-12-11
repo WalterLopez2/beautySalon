@@ -73,6 +73,15 @@ describe('useAgendamiento con un servicio pedido', () => {
     expect(result.current.solicitud.fecha).toBe('2026-12-15')
   })
 
+  it('pedir un servicio que ya estaba elegido no lo quita', () => {
+    const { result, rerender } = abrir(null)
+    act(() => result.current.alternarServicio(CORTE))
+
+    rerender({ pedido: { servicio: CORTE } })
+
+    expect(elegidos(result)).toEqual([CORTE])
+  })
+
   it('pedir otra vez un servicio que la clienta quito lo vuelve a agregar', () => {
     const { result, rerender } = abrir({ servicio: CORTE })
     act(() => result.current.alternarServicio(CORTE))

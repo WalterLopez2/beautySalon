@@ -2,7 +2,6 @@
 // horas posibles las calcula `AgendaDelDia` con el horario que configuro la
 // duena; aqui solo se traduce cada estado a un mensaje.
 
-import type { Servicio } from '../../../compartido/dominio/Servicio.ts'
 import { esFechaValida } from '../../../compartido/utils/fecha.ts'
 import type { PlazoDeReserva } from '../../features/agendamiento/PlazoDeReserva.ts'
 import type { DisponibilidadEnPantalla } from '../../hooks/useAgendaDelDia.ts'
@@ -10,7 +9,7 @@ import { AvisoConReintento } from '../AvisoConReintento.tsx'
 import { OpcionesDeHora } from './OpcionesDeHora.tsx'
 
 interface Props {
-  servicio: Servicio | null
+  hayServicios: boolean
   fecha: string
   plazo: PlazoDeReserva
   disponibilidad: DisponibilidadEnPantalla
@@ -18,11 +17,11 @@ interface Props {
   alElegir: (hora: string) => void
 }
 
-export function SelectorDeHora({ servicio, fecha, plazo, disponibilidad, horaElegida, alElegir }: Props) {
+export function SelectorDeHora({ hayServicios, fecha, plazo, disponibilidad, horaElegida, alElegir }: Props) {
   const { horasDisponibles, salonAbierto, cargando, error, recargar } = disponibilidad
 
-  if (!servicio || !esFechaValida(fecha)) {
-    return <p className="paso__aviso">Primero elige el servicio y el dia.</p>
+  if (!hayServicios || !esFechaValida(fecha)) {
+    return <p className="paso__aviso">Primero elige los servicios y el dia.</p>
   }
 
   const errorDePlazo = plazo.errorDe(fecha)

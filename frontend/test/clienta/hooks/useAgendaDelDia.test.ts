@@ -46,12 +46,19 @@ afterEach(() => {
 
 describe('useAgendaDelDia', () => {
   it('con la pagina abierta, deja de ofrecer las horas de hoy que ya pasaron', async () => {
-    const { result } = renderHook(() => useAgendaDelDia(HOY, manicura, repositorio))
+    const { result } = renderHook(() => useAgendaDelDia(HOY, manicura.duracionMin, repositorio))
     await act(async () => {}) // llega la respuesta del repositorio
     expect(result.current.horasDisponibles).toEqual(['10:00', '10:30', '11:00'])
 
     act(() => vi.advanceTimersByTime(31 * MINUTO))
 
     expect(result.current.horasDisponibles).toEqual(['11:00'])
+  })
+
+  it('sin servicios elegidos no ofrece horas', async () => {
+    const { result } = renderHook(() => useAgendaDelDia(HOY, 0, repositorio))
+    await act(async () => {})
+
+    expect(result.current.horasDisponibles).toEqual([])
   })
 })

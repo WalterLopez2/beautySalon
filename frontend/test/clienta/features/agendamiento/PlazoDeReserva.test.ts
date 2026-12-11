@@ -15,12 +15,12 @@ const plazo = PlazoDeReserva.desdeDTO({
   horasParaConfirmar: 24,
   diasLibres: [DIA_LIBRE],
   zonaHoraria: 'America/Tegucigalpa',
-  maxServiciosPorCita: 3,
+  maxServiciosPorCita: 4,
 })
 
 describe('PlazoDeReserva', () => {
   it('sabe cuantos servicios se pueden juntar en una cita', () => {
-    expect(plazo.maxServiciosPorCita).toBe(3)
+    expect(plazo.maxServiciosPorCita).toBe(4)
   })
 
   it('permite cualquier fecha entre hoy y la ultima fecha', () => {

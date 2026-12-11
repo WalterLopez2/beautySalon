@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 //
-// Prueba de componente del boton de tema del panel: un solo boton que muestra
+// Prueba de componente del boton de tema (panel y pagina publica): un solo boton que muestra
 // el tema actual (Automatico, Claro u Oscuro) y, al tocarlo, pasa al
 // siguiente. Cambia el tema de toda la pagina (<html data-tema>) y lo recuerda
 // en este equipo.
@@ -10,18 +10,18 @@
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { SelectorDeTema } from '../../../src/duena/componentes/SelectorDeTema.tsx'
-import type { Almacen } from '../../../src/duena/features/tema/PreferenciaDeTema.ts'
+import { SelectorDeTema } from '../../../src/compartido/componentes/SelectorDeTema.tsx'
+import type { Almacen, LugarDelTema } from '../../../src/compartido/dominio/PreferenciaDeTema.ts'
 
 function almacenEnMemoria(inicial: Record<string, string> = {}): Almacen & { datos: Record<string, string> } {
   const datos = { ...inicial }
   return { datos, getItem: (clave) => datos[clave] ?? null, setItem: (clave, valor) => void (datos[clave] = valor) }
 }
 
-function dibujar(guardado: Record<string, string> = {}) {
+function dibujar(guardado: Record<string, string> = {}, lugar: LugarDelTema = 'panel') {
   const almacen = almacenEnMemoria(guardado)
   const raiz = document.createElement('html')
-  render(<SelectorDeTema almacen={almacen} raiz={raiz} />)
+  render(<SelectorDeTema lugar={lugar} almacen={almacen} raiz={raiz} />)
   return { almacen, raiz }
 }
 
@@ -71,5 +71,25 @@ describe('SelectorDeTema', () => {
     expect(boton().textContent).toBe('Automatico')
     expect(raiz.hasAttribute('data-tema')).toBe(false)
     expect(almacen.datos['tema-del-panel']).toBe('automatico')
+  })
+})
+
+describe('SelectorDeTema en la pagina publica', () => {
+  const botonDeLaPagina = () => screen.getByRole('button', { name: /^Tema de la pagina/ })
+
+  it('dice que es el tema de la pagina', () => {
+    dibujar({}, 'pagina')
+
+    expect(botonDeLaPagina().getAttribute('aria-label')).toBe('Tema de la pagina: Automatico. Cambiar a Claro')
+  })
+
+  it('lo recuerda aparte del panel', () => {
+    const { almacen, raiz } = dibujar({ 'tema-del-panel': 'claro' }, 'pagina')
+
+    fireEvent.click(botonDeLaPagina())
+
+    expect(raiz.dataset.tema).toBe('claro')
+    expect(almacen.datos['tema-de-la-pagina']).toBe('claro')
+    expect(almacen.datos['tema-del-panel']).toBe('claro')
   })
 })

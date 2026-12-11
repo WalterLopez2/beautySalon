@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 //
-// Pruebas de la preferencia de tema del panel: Automatico (sigue al equipo),
-// Claro u Oscuro. Se recuerda en cada equipo; si el navegador no deja guardar
-// (modo privado, almacenamiento bloqueado), el panel funciona igual.
+// Pruebas de la preferencia de tema: Automatico (sigue al equipo), Claro u
+// Oscuro. La pagina publica y el panel la recuerdan por separado, en cada
+// equipo; si el navegador no deja guardar (modo privado, almacenamiento
+// bloqueado), todo funciona igual.
 //
 // Dobles de prueba: el almacen es un fake en memoria; uno que lanza errores
 // simula un navegador que no deja guardar.
@@ -12,9 +13,10 @@ import {
   aplicarTema,
   guardarPreferencia,
   leerPreferencia,
+  lugarDelTema,
   siguientePreferencia,
   type Almacen,
-} from '../../../../src/duena/features/tema/PreferenciaDeTema.ts'
+} from '../../../src/compartido/dominio/PreferenciaDeTema.ts'
 
 function almacenEnMemoria(inicial: Record<string, string> = {}): Almacen & { datos: Record<string, string> } {
   const datos = { ...inicial }
@@ -38,20 +40,20 @@ const almacenBloqueado: Almacen = {
 
 describe('leerPreferencia', () => {
   it('la primera vez es Automatico: sigue al celular o la compu', () => {
-    expect(leerPreferencia(almacenEnMemoria())).toBe('automatico')
+    expect(leerPreferencia(almacenEnMemoria(), 'panel')).toBe('automatico')
   })
 
   it.each(['claro', 'oscuro', 'automatico'] as const)('recuerda %s', (preferencia) => {
-    expect(leerPreferencia(almacenEnMemoria({ 'tema-del-panel': preferencia }))).toBe(preferencia)
+    expect(leerPreferencia(almacenEnMemoria({ 'tema-del-panel': preferencia }), 'panel')).toBe(preferencia)
   })
 
   it('un valor raro guardado no rompe nada: vuelve a Automatico', () => {
-    expect(leerPreferencia(almacenEnMemoria({ 'tema-del-panel': 'azul' }))).toBe('automatico')
+    expect(leerPreferencia(almacenEnMemoria({ 'tema-del-panel': 'azul' }), 'panel')).toBe('automatico')
   })
 
   it('si el navegador no deja leer, es Automatico', () => {
-    expect(leerPreferencia(almacenBloqueado)).toBe('automatico')
-    expect(leerPreferencia(null)).toBe('automatico')
+    expect(leerPreferencia(almacenBloqueado, 'panel')).toBe('automatico')
+    expect(leerPreferencia(null, 'panel')).toBe('automatico')
   })
 })
 
@@ -59,14 +61,32 @@ describe('guardarPreferencia', () => {
   it('la guarda en este equipo', () => {
     const almacen = almacenEnMemoria()
 
-    guardarPreferencia(almacen, 'oscuro')
+    guardarPreferencia(almacen, 'panel', 'oscuro')
 
     expect(almacen.datos['tema-del-panel']).toBe('oscuro')
   })
 
   it('si el navegador no deja guardar, sigue sin errores', () => {
-    expect(() => guardarPreferencia(almacenBloqueado, 'claro')).not.toThrow()
-    expect(() => guardarPreferencia(null, 'claro')).not.toThrow()
+    expect(() => guardarPreferencia(almacenBloqueado, 'panel', 'claro')).not.toThrow()
+    expect(() => guardarPreferencia(null, 'panel', 'claro')).not.toThrow()
+  })
+})
+
+describe('la pagina y el panel', () => {
+  it('cada uno recuerda su propio tema', () => {
+    const almacen = almacenEnMemoria()
+
+    guardarPreferencia(almacen, 'pagina', 'oscuro')
+
+    expect(almacen.datos['tema-de-la-pagina']).toBe('oscuro')
+    expect(leerPreferencia(almacen, 'pagina')).toBe('oscuro')
+    expect(leerPreferencia(almacen, 'panel')).toBe('automatico')
+  })
+
+  it('el panel usa su tema; la pagina publica y la de "no encontrada", el de la pagina', () => {
+    expect(lugarDelTema('duena')).toBe('panel')
+    expect(lugarDelTema('clienta')).toBe('pagina')
+    expect(lugarDelTema('no-encontrada')).toBe('pagina')
   })
 })
 

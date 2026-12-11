@@ -52,7 +52,7 @@ const cita: CitaRegistrada = {
   clienta: { id: 7, nombre: 'Ana', telefono: TELEFONO_DE_ANA, correo: null },
 };
 
-const configuracionDelSalon = { zonaHoraria: 'America/Tegucigalpa', intervaloMin: 30, maxCitasPendientes: 2, diasDeAnticipacion: 60, horasParaConfirmar: 24, citasPorConexionAlDia: 5 };
+const configuracionDelSalon = { zonaHoraria: 'America/Tegucigalpa', intervaloMin: 30, maxCitasPendientes: 2, maxServiciosPorCita: 3, diasDeAnticipacion: 60, horasParaConfirmar: 24, citasPorConexionAlDia: 5 };
 const servicioDelPanel = {
   id: 1,
   nombre: 'Manicura',
@@ -676,6 +676,7 @@ describe('API del panel: configuracion del salon', () => {
       zonaHoraria: null,
       intervaloMin: null,
       maxCitasPendientes: null,
+      maxServiciosPorCita: null,
       diasDeAnticipacion: null,
       horasParaConfirmar: null,
       citasPorConexionAlDia: null,
@@ -688,6 +689,7 @@ describe('API del panel: configuracion del salon', () => {
       zonaHoraria: 'America/Tegucigalpa',
       intervaloMin: 45,
       maxCitasPendientes: 3,
+      maxServiciosPorCita: 4,
       diasDeAnticipacion: 90,
       horasParaConfirmar: 12,
       citasPorConexionAlDia: 7,
@@ -705,6 +707,7 @@ describe('API del panel: configuracion del salon', () => {
       zonaHoraria: 'America/Tegucigalpa',
       intervaloMin: 45,
       maxCitasPendientes: 3,
+      maxServiciosPorCita: 4,
       diasDeAnticipacion: 90,
       horasParaConfirmar: 12,
       citasPorConexionAlDia: 7,
@@ -720,6 +723,7 @@ describe('API del panel: configuracion del salon', () => {
       zonaHoraria: 'America/Tegucigalpa',
       intervaloMin: 30,
       maxCitasPendientes: 2,
+      maxServiciosPorCita: 3,
       diasDeAnticipacion: 60, horasParaConfirmar: 24, citasPorConexionAlDia: 5,
       dias: [{ diaSemana: 1, apertura: '18:00', cierre: '09:00' }],
     };

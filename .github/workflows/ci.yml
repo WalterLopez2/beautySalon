@@ -136,6 +136,10 @@ jobs:
       # pero no borra citas ni cuentas, no cambia tablas y no se salta RLS.
       - name: Probar los permisos del usuario de la API
         run: docker compose exec -T db psql -v ON_ERROR_STOP=1 -U salon_ci -d beautysalon < backend/test/sql/usuario-de-la-api.sql
+      # Varios servicios por cita (migracion 014): toda cita tiene su lista, la
+      # suma coincide y la lista no se cambia ni se borra.
+      - name: Probar los servicios de cada cita
+        run: docker compose exec -T db psql -v ON_ERROR_STOP=1 -U salon_ci -d beautysalon < backend/test/sql/varios-servicios.sql
       # Crea el usuario de la API como en Neon, con el script de la duena del
       # proyecto. La contrasena sale por stdout y se oculta del log.
       - name: Crear el usuario de la API

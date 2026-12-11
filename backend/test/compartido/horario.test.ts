@@ -49,7 +49,7 @@ describe('horario del salon', () => {
 
 describe('validarHorarioSemanal', () => {
   const valido: HorarioSemanal = {
-    configuracion: { zonaHoraria: 'America/Tegucigalpa', intervaloMin: 30, maxCitasPendientes: 2, diasDeAnticipacion: 60, horasParaConfirmar: 24, citasPorConexionAlDia: 5 },
+    configuracion: { zonaHoraria: 'America/Tegucigalpa', intervaloMin: 30, maxCitasPendientes: 2, maxServiciosPorCita: 3, diasDeAnticipacion: 60, horasParaConfirmar: 24, citasPorConexionAlDia: 5 },
     dias: [{ diaSemana: 1, ...nueveASeis }],
   };
 
@@ -65,10 +65,18 @@ describe('validarHorarioSemanal', () => {
     ['horasParaConfirmar', 721],
     ['citasPorConexionAlDia', 0],
     ['citasPorConexionAlDia', 51],
+    ['maxServiciosPorCita', 0],
+    ['maxServiciosPorCita', 11],
   ])('rechaza %s = %i', (regla, valor) => {
     const configuracion = { ...valido.configuracion, [regla]: valor };
 
     expect(() => validarHorarioSemanal({ ...valido, configuracion })).toThrow(DatosInvalidos);
+  });
+
+  it.each([1, 10])('acepta un maximo de %i servicios por cita', (maxServiciosPorCita) => {
+    const configuracion = { ...valido.configuracion, maxServiciosPorCita };
+
+    expect(() => validarHorarioSemanal({ ...valido, configuracion })).not.toThrow();
   });
 
   it('junta todos los problemas en un solo error', () => {

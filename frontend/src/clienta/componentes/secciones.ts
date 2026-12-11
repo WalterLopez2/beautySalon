@@ -14,3 +14,6 @@ export const ENLACES_DEL_MENU: ReadonlyArray<{ id: string; texto: string }> = [
   { id: SECCIONES.reservar, texto: 'Reservar' },
   { id: SECCIONES.misCitas, texto: 'Mis citas' },
 ]
+
+// Las secciones del menu, en el orden de la pagina.
+export const IDS_DEL_MENU: readonly string[] = ENLACES_DEL_MENU.map((enlace) => enlace.id)

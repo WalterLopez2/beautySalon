@@ -95,15 +95,21 @@ test('una clienta reserva una cita y recibe su codigo de consulta', async ({ pag
   await page.goto('/')
   const reservar = page.locator('#reservar')
 
-  // Act: los cuatro pasos del formulario.
+  // Act: los cuatro pasos, uno a la vez.
   // El servicio (una casilla) y la hora (un radio) son etiquetas con estilo
   // sobre el control oculto: se toca el texto visible, como lo haria la clienta.
   await reservar.locator('label.opcion-servicio', { hasText: 'Manicure' }).click()
   await expect(reservar.getByRole('checkbox', { name: /Manicure/ })).toBeChecked()
+  await reservar.getByRole('button', { name: 'Continuar: elige el dia' }).click()
+
   await reservar.getByRole('button', { name: /^viernes, 27 de noviembre$/ }).click()
+  await reservar.getByRole('button', { name: 'Continuar: elige la hora' }).click()
+
   await expect(reservar.getByRole('radio', { name: /10:00/ })).toHaveCount(0) // ocupada
   await reservar.locator('label.opcion-hora', { hasText: '11:00' }).click()
   await expect(reservar.getByRole('radio', { name: /11:00/ })).toBeChecked()
+  await reservar.getByRole('button', { name: 'Continuar: tus datos' }).click()
+
   await reservar.getByLabel('Nombre').fill('Maria Lopez')
   await reservar.getByLabel('Telefono').fill('9988-7766')
   await reservar.getByRole('button', { name: 'Confirmar mi cita' }).click()
@@ -146,8 +152,12 @@ test('un domingo no se puede elegir porque el salon esta cerrado', async ({ page
   await simularApi(page)
   await page.goto('/')
 
+  const reservar = page.locator('#reservar')
+  await reservar.locator('label.opcion-servicio', { hasText: 'Manicure' }).click()
+  await reservar.getByRole('button', { name: 'Continuar: elige el dia' }).click()
+
   // Act
-  const domingo = page.locator('#reservar').getByRole('button', { name: /^domingo, 29 de noviembre/ })
+  const domingo = reservar.getByRole('button', { name: /^domingo, 29 de noviembre/ })
 
   // Assert
   await expect(domingo).toBeDisabled()

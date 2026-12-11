@@ -18,6 +18,7 @@ export interface HorasDelDia {
 type CampoDeRegla =
   | 'intervaloMin'
   | 'maxCitasPendientes'
+  | 'maxServiciosPorCita'
   | 'diasDeAnticipacion'
   | 'horasParaConfirmar'
   | 'citasPorConexionAlDia'
@@ -46,6 +47,13 @@ export const REGLAS_DE_RESERVA: readonly ReglaDeReserva[] = [
     ayuda: 'Cuantas citas futuras puede tener un mismo telefono.',
     minimo: 1,
     maximo: 50,
+  },
+  {
+    campo: 'maxServiciosPorCita',
+    etiqueta: 'Maximo de servicios en una cita',
+    ayuda: 'Cuantos servicios puede juntar una clienta en una misma cita. Se hacen seguidos.',
+    minimo: 1,
+    maximo: 10,
   },
   {
     campo: 'diasDeAnticipacion',
@@ -95,6 +103,7 @@ export class HorarioSemanal {
       zonaHoraria: dto.zonaHoraria ?? zonaDelNavegador(),
       intervaloMin: dto.intervaloMin,
       maxCitasPendientes: dto.maxCitasPendientes,
+      maxServiciosPorCita: dto.maxServiciosPorCita,
       diasDeAnticipacion: dto.diasDeAnticipacion,
       horasParaConfirmar: dto.horasParaConfirmar,
       citasPorConexionAlDia: dto.citasPorConexionAlDia,
@@ -176,6 +185,7 @@ export class HorarioSemanal {
       zonaHoraria: this.zonaHoraria.trim(),
       intervaloMin: reglas.intervaloMin,
       maxCitasPendientes: reglas.maxCitasPendientes,
+      maxServiciosPorCita: reglas.maxServiciosPorCita,
       diasDeAnticipacion: reglas.diasDeAnticipacion,
       horasParaConfirmar: reglas.horasParaConfirmar,
       citasPorConexionAlDia: reglas.citasPorConexionAlDia,

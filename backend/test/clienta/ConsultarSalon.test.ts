@@ -7,7 +7,7 @@ import type { PreguntaFrecuente } from '../../src/compartido/dominio/preguntasFr
 const configuracion: ConfiguracionDelSalon = {
   zonaHoraria: 'America/Tegucigalpa',
   intervaloMin: 30,
-  maxCitasPendientes: 2,
+  maxCitasPendientes: 2, maxServiciosPorCita: 3,
   diasDeAnticipacion: 10,
   horasParaConfirmar: 8,
   citasPorConexionAlDia: 4,

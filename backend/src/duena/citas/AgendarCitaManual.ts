@@ -4,7 +4,8 @@
 // Reglas que eligio la duena, distintas de las de la pagina publica:
 // - la cita nace confirmada: ya hablo con la clienta;
 // - puede ir a cualquier minuto, no solo en los turnos;
-// - sin el limite de dias de anticipacion ni el maximo de citas por telefono.
+// - sin el limite de dias de anticipacion, el maximo de citas por telefono ni
+//   el maximo de servicios por cita.
 //
 // Lo que nunca se permite es igual para las dos: cruzarse con otra cita o con
 // una hora bloqueada, el pasado, un dia cerrado o salirse del horario. Todo
@@ -14,7 +15,8 @@ import {
   identificarClienta,
   leerConfiguracion,
   leerDiaDeAtencion,
-  leerServicioActivo,
+  franjaDeLosServicios,
+  leerServiciosActivos,
   rechazarSiQuedaFueraDelHorario,
   rechazarSiYaPaso,
   registrarCita,
@@ -60,8 +62,8 @@ export class AgendarCitaManual {
       rechazarSiYaPaso(fecha, inicioMin, momentoEn(configuracion.zonaHoraria, this.reloj()));
 
       const dia = await leerDiaDeAtencion({ horario, bloqueos }, fecha);
-      const servicio = await leerServicioActivo(servicios, solicitud.servicioId);
-      const franja = { inicioMin, duracionMin: servicio.duracionMin };
+      const elegidos = await leerServiciosActivos(servicios, solicitud.servicioIds);
+      const franja = franjaDeLosServicios(inicioMin, elegidos);
       rechazarSiQuedaFueraDelHorario(franja, dia.horario);
       await revisarQueEsteLibre(citas, fecha, franja, dia.bloqueos);
 
@@ -73,7 +75,7 @@ export class AgendarCitaManual {
 
       return registrarCita(
         citas,
-        { clienta, servicio, fecha, inicioMin, nombreEscrito: solicitud.contacto.nombre, estado: 'confirmada' },
+        { clienta, servicios: elegidos, fecha, inicioMin, nombreEscrito: solicitud.contacto.nombre, estado: 'confirmada' },
         this.generarCodigo,
       );
     });

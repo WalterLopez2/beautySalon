@@ -342,6 +342,14 @@ describe('AgendarCita con varios servicios', () => {
     expect(repositorios.citas.crear).not.toHaveBeenCalled();
   });
 
+  it('llegar justo al maximo si se puede', async () => {
+    const { caso, repositorios } = crearEscenario({ configuracion: { ...configuracionDelSalon, maxServiciosPorCita: 2 } });
+
+    await caso.ejecutar(conServicios([1, 2]));
+
+    expect(repositorios.citas.crear).toHaveBeenCalled();
+  });
+
   it('con un maximo de 1 lo dice en singular', async () => {
     const { caso } = crearEscenario({ configuracion: { ...configuracionDelSalon, maxServiciosPorCita: 1 } });
 

@@ -23,7 +23,7 @@ import type { CitaRegistrada, FranjaOcupada, NuevaCita } from './repositorioCita
 
 // Lo que llega para agendar, venga de la clienta o de la duena.
 export interface SolicitudDeCita {
-  servicioId: number;
+  servicioIds: number[]; // en el orden elegido: se hacen seguidos
   fecha: string; // YYYY-MM-DD
   inicio: string; // HH:MM
   contacto: DatosCliente;
@@ -98,15 +98,49 @@ export async function leerDiaDeAtencion(
   return { horario: horarioDelDia, bloqueos: bloqueosDelDia };
 }
 
-export async function leerServicioActivo(
+// Todos o ninguno: si uno ya no existe, no se agenda nada.
+export async function leerServiciosActivos(
   servicios: RepositoriosDeAgendamiento['servicios'],
-  servicioId: number,
-): Promise<Servicio> {
-  const servicio = await servicios.obtenerActivoPorId(servicioId);
-  if (!servicio) {
-    throw new NoEncontrado('El servicio elegido no existe o ya no esta disponible.');
+  servicioIds: number[],
+): Promise<Servicio[]> {
+  const elegidos: Servicio[] = [];
+  for (const id of servicioIds) {
+    const servicio = await servicios.obtenerActivoPorId(id);
+    if (!servicio) {
+      throw new NoEncontrado(
+        servicioIds.length === 1
+          ? 'El servicio elegido no existe o ya no esta disponible.'
+          : 'Uno de los servicios elegidos no existe o ya no esta disponible.',
+      );
+    }
+    elegidos.push(servicio);
   }
-  return servicio;
+  return elegidos;
+}
+
+// Los servicios van seguidos: la cita ocupa la suma de sus duraciones.
+export function franjaDeLosServicios(inicioMin: number, servicios: Servicio[]): FranjaOcupada {
+  return { inicioMin, duracionMin: sumar(servicios.map((servicio) => servicio.duracionMin)) };
+}
+
+// El maximo de servicios por cita lo pone la duena para la pagina publica.
+export function rechazarSiSonDemasiados(cantidad: number, maximo: number): void {
+  if (cantidad > maximo) {
+    throw new DatosInvalidos([
+      maximo === 1
+        ? 'Solo se puede elegir un servicio por cita.'
+        : `Solo se pueden elegir hasta ${maximo} servicios por cita.`,
+    ]);
+  }
+}
+
+function sumar(valores: number[]): number {
+  return valores.reduce((total, valor) => total + valor, 0);
+}
+
+// En centavos, como guarda NUMERIC(10, 2): 0.1 + 0.2 no deja decimales de mas.
+function sumarPrecios(servicios: Servicio[]): number {
+  return Math.round(sumar(servicios.map((servicio) => servicio.precio * 100))) / 100;
 }
 
 export function rechazarSiQuedaFueraDelHorario(franja: FranjaOcupada, horarioDelDia: HorarioDelDia): void {
@@ -142,7 +176,7 @@ export async function identificarClienta(
 
 export interface DatosParaRegistrar {
   clienta: Cliente;
-  servicio: Servicio;
+  servicios: Servicio[]; // en orden
   fecha: string;
   inicioMin: number;
   nombreEscrito: string;
@@ -153,17 +187,17 @@ export interface DatosParaRegistrar {
 // se vuelve a poder leer.
 export async function registrarCita(
   citas: RepositoriosDeAgendamiento['citas'],
-  { clienta, servicio, fecha, inicioMin, nombreEscrito, estado }: DatosParaRegistrar,
+  { clienta, servicios, fecha, inicioMin, nombreEscrito, estado }: DatosParaRegistrar,
   generarCodigo: () => string,
 ): Promise<CitaAgendada> {
   const codigoDeConsulta = generarCodigo();
   const cita = await citas.crear({
     clienteId: clienta.id,
-    servicioId: servicio.id,
     fecha,
     inicioMin,
-    duracionMin: servicio.duracionMin,
-    precio: servicio.precio,
+    duracionMin: franjaDeLosServicios(inicioMin, servicios).duracionMin,
+    precio: sumarPrecios(servicios),
+    servicios: servicios.map(({ id, duracionMin, precio }) => ({ servicioId: id, duracionMin, precio })),
     nombreEscrito,
     codigoHash: hashDeCodigo(codigoDeConsulta),
     ...(estado && { estado }),

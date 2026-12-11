@@ -1,6 +1,9 @@
 // Citas guardadas. Lo usan la clienta (agendar, ver su historial) y la duena
 // (agenda, cambiar estado). El precio y la duracion se copian del servicio al
 // agendar: si manana cambia el precio, las citas viejas no se alteran.
+//
+// Una cita puede tener varios servicios seguidos (tabla cita_servicios, en
+// orden). La cita guarda el total y su primer servicio como principal.
 
 import type { Consultor } from '../baseDeDatos/baseDeDatos';
 import { esErrorDePostgres, VIOLACION_DE_EXCLUSION } from '../baseDeDatos/erroresDePostgres';
@@ -15,10 +18,19 @@ export interface ClientaDeLaCita {
   correo: string | null;
 }
 
+// Un servicio de la cita, con el precio y la duracion del dia que se agendo.
+export interface ServicioDeLaCita {
+  id: number;
+  nombre: string;
+  duracionMin: number;
+  precio: number;
+}
+
 export interface CitaRegistrada {
   id: number;
-  servicioId: number;
-  servicioNombre: string;
+  servicioId: number; // el primero de la lista
+  servicioNombre: string; // los nombres juntos: "Pedicure + Manicura"
+  servicios: ServicioDeLaCita[];
   fecha: string; // YYYY-MM-DD
   inicio: string; // HH:MM
   duracionMin: number;
@@ -35,13 +47,20 @@ export interface FranjaOcupada {
   duracionMin: number;
 }
 
-export interface NuevaCita {
-  clienteId: number;
+// Un servicio elegido al agendar, en orden.
+export interface ServicioElegido {
   servicioId: number;
-  fecha: string;
-  inicioMin: number;
   duracionMin: number;
   precio: number;
+}
+
+export interface NuevaCita {
+  clienteId: number;
+  fecha: string;
+  inicioMin: number;
+  duracionMin: number; // la suma de los servicios
+  precio: number; // la suma de los servicios
+  servicios: ServicioElegido[];
   nombreEscrito: string;
   codigoHash: string; // hash del codigo de consulta que recibe la clienta
   // Sin estado nace pendiente (la de la pagina). La que agenda la duena ya
@@ -52,7 +71,7 @@ export interface NuevaCita {
 interface FilaCita {
   id: number;
   servicio_id: number;
-  servicio_nombre: string;
+  servicios: { id: number; nombre: string; duracionMin: number; precio: number | string }[] | null;
   fecha: string;
   inicio_min: number;
   duracion_min: number;
@@ -68,13 +87,17 @@ interface FilaCita {
 // `to_char` evita que `pg` convierta DATE a un Date de JS con zona horaria
 // (en Honduras correria la fecha un dia).
 const SELECCION_COMPLETA = `
-  SELECT c.id, c.servicio_id, s.nombre AS servicio_nombre,
+  SELECT c.id, c.servicio_id,
+         (SELECT json_agg(json_build_object(
+                   'id', cs.servicio_id, 'nombre', s.nombre,
+                   'duracionMin', cs.duracion_min, 'precio', cs.precio) ORDER BY cs.orden)
+          FROM cita_servicios cs JOIN servicios s ON s.id = cs.servicio_id
+          WHERE cs.cita_id = c.id) AS servicios,
          to_char(c.fecha, 'YYYY-MM-DD') AS fecha, c.inicio_min, c.duracion_min,
          c.estado, c.precio, c.nombre_escrito,
          cl.id AS cliente_id, cl.nombre AS cliente_nombre,
          cl.telefono AS cliente_telefono, cl.correo AS cliente_correo
   FROM citas c
-  JOIN servicios s ON s.id = c.servicio_id
   JOIN clientes cl ON cl.id = c.cliente_id
 `;
 
@@ -118,6 +141,7 @@ export class RepositorioCitas {
       if (esErrorDePostgres(error, VIOLACION_DE_EXCLUSION)) throw new Conflicto(HORA_NO_DISPONIBLE);
       throw error;
     });
+    await this.insertarServicios(id, cita.servicios);
     const creada = await this.obtenerPorId(id);
     if (!creada) {
       throw new Error('No se pudo leer la cita recien creada.');
@@ -133,7 +157,7 @@ export class RepositorioCitas {
        RETURNING id`,
       [
         cita.clienteId,
-        cita.servicioId,
+        cita.servicios[0].servicioId,
         cita.fecha,
         cita.inicioMin,
         cita.duracionMin,
@@ -144,6 +168,22 @@ export class RepositorioCitas {
       ],
     );
     return resultado.rows[0].id;
+  }
+
+  // Una sola consulta para toda la lista; el orden sale de la posicion en ella.
+  private async insertarServicios(citaId: number, servicios: ServicioElegido[]): Promise<void> {
+    await this.baseDeDatos.query(
+      `INSERT INTO cita_servicios (cita_id, orden, servicio_id, precio, duracion_min)
+       SELECT $1, elegido.orden, elegido.servicio_id, elegido.precio, elegido.duracion_min
+       FROM unnest($2::integer[], $3::numeric[], $4::integer[])
+            WITH ORDINALITY AS elegido (servicio_id, precio, duracion_min, orden)`,
+      [
+        citaId,
+        servicios.map((servicio) => servicio.servicioId),
+        servicios.map((servicio) => servicio.precio),
+        servicios.map((servicio) => servicio.duracionMin),
+      ],
+    );
   }
 
   async obtenerPorId(id: number): Promise<CitaRegistrada | null> {
@@ -216,10 +256,17 @@ export class RepositorioCitas {
 }
 
 function aCitaRegistrada(fila: FilaCita): CitaRegistrada {
+  const servicios = (fila.servicios ?? []).map((servicio) => ({
+    id: servicio.id,
+    nombre: servicio.nombre,
+    duracionMin: servicio.duracionMin,
+    precio: Number(servicio.precio),
+  }));
   return {
     id: fila.id,
     servicioId: fila.servicio_id,
-    servicioNombre: fila.servicio_nombre,
+    servicioNombre: servicios.map((servicio) => servicio.nombre).join(' + '),
+    servicios,
     fecha: fila.fecha,
     inicio: minutosAHora(fila.inicio_min),
     duracionMin: fila.duracion_min,

@@ -12,6 +12,8 @@ export interface ConfiguracionDelSalon {
   // Cuantas citas por venir (pendientes o confirmadas) puede tener una misma
   // clienta. Evita que alguien acapare la agenda.
   maxCitasPendientes: number;
+  // Cuantos servicios puede juntar una clienta en una misma cita.
+  maxServiciosPorCita: number;
   // Con cuantos dias de anticipacion se puede agendar.
   diasDeAnticipacion: number;
   // Una solicitud sin confirmar en este plazo libera su hora.
@@ -43,6 +45,8 @@ export interface MomentoDelSalon {
 export const INTERVALO_MINIMO = 5;
 export const INTERVALO_MAXIMO = 240;
 export const MAX_CITAS_PENDIENTES_TOPE = 50;
+// Tope tecnico: nadie junta mas servicios en una cita. La duena elige dentro de el.
+export const MAX_SERVICIOS_POR_CITA_TOPE = 10;
 // No son las reglas: son los bordes dentro de los que la duena elige las suyas.
 export const DIAS_DE_ANTICIPACION_TOPE = 365;
 export const HORAS_PARA_CONFIRMAR_TOPE = 720; // 30 dias
@@ -116,6 +120,9 @@ export function validarHorarioSemanal({ configuracion, dias }: HorarioSemanal): 
   }
   if (configuracion.maxCitasPendientes < 1 || configuracion.maxCitasPendientes > MAX_CITAS_PENDIENTES_TOPE) {
     errores.push(`El maximo de citas pendientes por clienta debe estar entre 1 y ${MAX_CITAS_PENDIENTES_TOPE}.`);
+  }
+  if (configuracion.maxServiciosPorCita < 1 || configuracion.maxServiciosPorCita > MAX_SERVICIOS_POR_CITA_TOPE) {
+    errores.push(`El maximo de servicios por cita debe estar entre 1 y ${MAX_SERVICIOS_POR_CITA_TOPE}.`);
   }
 
   if (configuracion.diasDeAnticipacion < 1 || configuracion.diasDeAnticipacion > DIAS_DE_ANTICIPACION_TOPE) {

@@ -2,7 +2,9 @@
 // ruta publica (la clienta) y la del panel (la duena): las dos piden lo mismo
 // y deben rechazarlo igual, con todos los errores juntos.
 
+import { MAX_SERVICIOS_POR_CITA_TOPE } from '../dominio/horario';
 import { LARGO_MAXIMO } from '../dominio/limitesDeDatos';
+import { DatosInvalidos } from '../errores';
 import {
   leerCampos,
   leerCorreoOpcional,
@@ -18,7 +20,7 @@ export function leerSolicitudDeCita(cuerpo: unknown): SolicitudDeCita {
   const solicitud = leerObjeto(cuerpo, 'la cita');
 
   return leerCampos<SolicitudDeCita>({
-    servicioId: () => leerIdentificador(solicitud.servicioId, 'servicioId'),
+    servicioIds: () => leerServicios(solicitud.servicioIds, solicitud.servicioId),
     fecha: () => leerFecha(solicitud.fecha, 'fecha'),
     inicio: () => leerHora(solicitud.inicio, 'inicio'),
     contacto: () => {
@@ -30,4 +32,23 @@ export function leerSolicitudDeCita(cuerpo: unknown): SolicitudDeCita {
       });
     },
   });
+}
+
+// La lista de servicios en el orden elegido. Un solo `servicioId` es como lo
+// pedia la pagina antes de poder juntar servicios: se sigue aceptando.
+function leerServicios(lista: unknown, unSoloServicio: unknown): number[] {
+  if (lista === undefined && unSoloServicio !== undefined) {
+    return [leerIdentificador(unSoloServicio, 'servicioId')];
+  }
+  if (!Array.isArray(lista) || lista.length === 0) {
+    throw new DatosInvalidos(['Elige al menos un servicio.']);
+  }
+  if (lista.length > MAX_SERVICIOS_POR_CITA_TOPE) {
+    throw new DatosInvalidos([`Una cita puede tener como maximo ${MAX_SERVICIOS_POR_CITA_TOPE} servicios.`]);
+  }
+  const servicioIds = lista.map((valor) => leerIdentificador(valor, 'servicioIds'));
+  if (new Set(servicioIds).size !== servicioIds.length) {
+    throw new DatosInvalidos(['No se puede elegir el mismo servicio dos veces en una cita.']);
+  }
+  return servicioIds;
 }

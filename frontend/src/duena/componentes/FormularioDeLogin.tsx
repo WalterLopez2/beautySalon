@@ -7,7 +7,7 @@ import { useState, type FormEvent } from 'react'
 import { ListaDeErrores } from '../../compartido/componentes/ListaDeErrores.tsx'
 import type { CredencialesDTO } from '../../compartido/tipos/api.ts'
 import type { Credenciales } from '../features/sesion/Credenciales.ts'
-import { SelectorDeTema } from './SelectorDeTema.tsx'
+import { SelectorDeTema } from '../../compartido/componentes/SelectorDeTema.tsx'
 
 interface Props {
   credenciales: Credenciales
@@ -91,7 +91,7 @@ export function FormularioDeLogin({ credenciales, enviando, errores, aviso, onCa
           {enviando ? 'Entrando...' : 'Entrar'}
         </button>
       </form>
-      <SelectorDeTema />
+      <SelectorDeTema lugar="panel" />
     </main>
   )
 }

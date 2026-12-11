@@ -2,9 +2,11 @@
 // Se leen del archivo real: si alguien cambia un color, estas pruebas dicen
 // si el texto se sigue leyendo bien (WCAG AA: contraste de 4,5 o mas).
 
+/// <reference types="node" />
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
+// Se lee como texto: Vitest no carga los estilos al importarlos.
 const CSS = readFileSync(new URL('../../src/index.css', import.meta.url), 'utf-8')
 
 type Colores = Record<string, string>

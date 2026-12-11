@@ -29,6 +29,15 @@ const manicura: Servicio = {
   categoria: 'Unas',
 };
 
+const pedicure: Servicio = {
+  id: 2,
+  nombre: 'Pedicure',
+  descripcion: null,
+  precio: 300,
+  duracionMin: 75,
+  categoria: 'Pies',
+};
+
 const ana = new Cliente(7, 'Ana Lopez', '99990000', null, new Date());
 
 // Turnos cada 30 minutos, hasta 60 dias de anticipacion y 2 citas por telefono.
@@ -36,6 +45,7 @@ const configuracionDelSalon: ConfiguracionDelSalon = {
   zonaHoraria: 'America/Tegucigalpa',
   intervaloMin: 30,
   maxCitasPendientes: 2,
+  maxServiciosPorCita: 3,
   diasDeAnticipacion: 60,
   horasParaConfirmar: 24,
   citasPorConexionAlDia: 5,
@@ -48,27 +58,28 @@ const relojTemprano = () => new Date('2026-11-10T14:00:00Z');
 const CODIGO = 'ABCDE23456';
 
 const solicitud: SolicitudDeCitaManual = {
-  servicioId: 1,
+  servicioIds: [1],
   fecha: '2026-11-10',
   inicio: '10:00',
   contacto: { nombre: 'Ana Lopez', telefono: '9999-0000', correo: null },
 };
 
 function crearEscenario({
+  configuracion = configuracionDelSalon,
   horarioDelDia = nueveASeis as HorarioDelDia | null,
   bloqueos = [] as Bloqueo[],
-  servicio = manicura as Servicio | null,
+  catalogo = [manicura, pedicure] as Servicio[],
   ocupadas = [] as FranjaOcupada[],
   clientaExistente = null as Cliente | null,
   citasVigentes = 0,
 } = {}) {
   const repositorios = {
     horario: {
-      obtenerConfiguracion: vi.fn(async () => configuracionDelSalon),
+      obtenerConfiguracion: vi.fn(async () => configuracion),
       horarioDelDia: vi.fn(async () => horarioDelDia),
     },
     bloqueos: { delDia: vi.fn(async () => bloqueos) },
-    servicios: { obtenerActivoPorId: vi.fn(async () => servicio) },
+    servicios: { obtenerActivoPorId: vi.fn(async (id: number) => catalogo.find((servicio) => servicio.id === id) ?? null) },
     clientes: {
       buscarPorTelefono: vi.fn(async () => clientaExistente),
       crear: vi.fn(async () => ana),
@@ -102,11 +113,11 @@ describe('AgendarCitaManual', () => {
       expect(repositorios.clientes.crear).toHaveBeenCalledWith(expect.objectContaining({ telefono: '99990000' }));
       expect(repositorios.citas.crear).toHaveBeenCalledWith({
         clienteId: ana.id,
-        servicioId: 1,
         fecha: '2026-11-10',
         inicioMin: 600,
         duracionMin: 60,
         precio: 250,
+        servicios: [{ servicioId: 1, duracionMin: 60, precio: 250 }],
         nombreEscrito: 'Ana Lopez',
         codigoHash: hashDeCodigo(CODIGO),
         estado: 'confirmada',
@@ -135,6 +146,31 @@ describe('AgendarCitaManual', () => {
       const { caso } = crearEscenario();
 
       await expect(caso.ejecutar({ ...solicitud, fecha: '2027-11-02' })).resolves.toBeDefined();
+    });
+
+    it('puede juntar varios servicios seguidos en una cita', async () => {
+      const { caso, repositorios } = crearEscenario();
+
+      await caso.ejecutar({ ...solicitud, servicioIds: [1, 2] });
+
+      expect(repositorios.citas.crear).toHaveBeenCalledWith(
+        expect.objectContaining({
+          duracionMin: 135,
+          precio: 550,
+          servicios: [
+            { servicioId: 1, duracionMin: 60, precio: 250 },
+            { servicioId: 2, duracionMin: 75, precio: 300 },
+          ],
+        }),
+      );
+    });
+
+    it('no tiene el maximo de servicios por cita de la pagina', async () => {
+      const { caso, repositorios } = crearEscenario({ configuracion: { ...configuracionDelSalon, maxServiciosPorCita: 1 } });
+
+      await caso.ejecutar({ ...solicitud, servicioIds: [1, 2] });
+
+      expect(repositorios.citas.crear).toHaveBeenCalled();
     });
 
     it('no tiene el maximo de citas por telefono de la pagina', async () => {
@@ -185,6 +221,13 @@ describe('AgendarCitaManual', () => {
       await expect(caso.ejecutar(solicitud)).rejects.toThrow('El salon no atiende ese dia.');
     });
 
+    it('varios servicios cuya suma termina despues del cierre', async () => {
+      const { caso, repositorios } = crearEscenario();
+
+      await expect(caso.ejecutar({ ...solicitud, servicioIds: [1, 2], inicio: '17:00' })).rejects.toThrow('fuera del horario');
+      expect(repositorios.citas.crear).not.toHaveBeenCalled();
+    });
+
     it('una cita que termina despues del cierre', async () => {
       const { caso } = crearEscenario();
 
@@ -200,7 +243,7 @@ describe('AgendarCitaManual', () => {
     });
 
     it('un servicio que no existe o ya no esta activo', async () => {
-      const { caso } = crearEscenario({ servicio: null });
+      const { caso } = crearEscenario({ catalogo: [] });
 
       await expect(caso.ejecutar(solicitud)).rejects.toBeInstanceOf(NoEncontrado);
     });

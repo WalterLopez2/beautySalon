@@ -67,3 +67,61 @@ describe('RepositorioCitas: estado con que nace la cita', () => {
     expect(await estadoInsertado({ estado: 'confirmada' })).toBe('confirmada');
   });
 });
+
+describe('RepositorioCitas: varios servicios en una cita', () => {
+  const nueva: NuevaCita = {
+    clienteId: 7,
+    fecha: '2026-12-01',
+    inicioMin: 600,
+    duracionMin: 135,
+    precio: 550,
+    servicios: [
+      { servicioId: 2, duracionMin: 75, precio: 300 },
+      { servicioId: 1, duracionMin: 60, precio: 250 },
+    ],
+    nombreEscrito: 'Ana',
+    codigoHash: 'hash',
+  };
+
+  async function consultasAlCrear() {
+    const query = vi.fn(async (_sql: string, _valores?: unknown[]) => ({ rows: [{ id: 41 }], rowCount: 1 }));
+    await new RepositorioCitas({ query } as Consultor).crear(nueva).catch(() => {});
+    return query.mock.calls.map(([sql, valores]) => ({ sql: sql.replace(/\s+/g, ' '), valores }));
+  }
+
+  it('la cita guarda la duracion y el precio total, y el primer servicio como principal', async () => {
+    const [insertCita] = await consultasAlCrear();
+    const columnas = /\(([^)]+)\) VALUES/.exec(insertCita.sql)![1].split(',').map((columna) => columna.trim());
+    const valor = (columna: string) => insertCita.valores![columnas.indexOf(columna)];
+
+    expect(insertCita.sql).toMatch(/^ ?INSERT INTO citas /);
+    expect([valor('servicio_id'), valor('duracion_min'), valor('precio')]).toEqual([2, 135, 550]);
+  });
+
+  it('guarda cada servicio de la cita, en orden, con su precio y duracion de hoy', async () => {
+    const consultas = await consultasAlCrear();
+    const insertServicios = consultas.find((consulta) => consulta.sql.includes('INSERT INTO cita_servicios'));
+
+    expect(insertServicios?.valores).toEqual([41, [2, 1], [300, 250], [75, 60]]);
+  });
+
+  it('lee los servicios de cada cita y los junta en el nombre', async () => {
+    const fila = {
+      id: 41, servicio_id: 2, fecha: '2026-12-01', inicio_min: 600, duracion_min: 135, estado: 'pendiente', precio: '550.00',
+      nombre_escrito: 'Ana', cliente_id: 7, cliente_nombre: 'Ana', cliente_telefono: '99990000', cliente_correo: null,
+      servicios: [
+        { id: 2, nombre: 'Pedicure', duracionMin: 75, precio: 300 },
+        { id: 1, nombre: 'Manicura', duracionMin: 60, precio: '250.00' },
+      ],
+    };
+    const query = vi.fn(async () => ({ rows: [fila], rowCount: 1 }));
+
+    const [cita] = await new RepositorioCitas({ query } as unknown as Consultor).listarPendientes();
+
+    expect(cita.servicioNombre).toBe('Pedicure + Manicura');
+    expect(cita.servicios).toEqual([
+      { id: 2, nombre: 'Pedicure', duracionMin: 75, precio: 300 },
+      { id: 1, nombre: 'Manicura', duracionMin: 60, precio: 250 },
+    ]);
+  });
+});

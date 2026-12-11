@@ -21,6 +21,24 @@ const manicura: Servicio = {
   categoria: 'Uñas',
 };
 
+const pedicure: Servicio = {
+  id: 2,
+  nombre: 'Pedicure',
+  descripcion: null,
+  precio: 300,
+  duracionMin: 75,
+  categoria: 'Pies',
+};
+
+const cejas: Servicio = {
+  id: 3,
+  nombre: 'Laminado de cejas',
+  descripcion: null,
+  precio: 400,
+  duracionMin: 45,
+  categoria: 'Cejas',
+};
+
 const ana = new Cliente(7, 'Ana López', '99990000', null, new Date());
 
 // Lo que la duena configuro en el panel para este escenario.
@@ -28,6 +46,7 @@ const configuracionDelSalon: ConfiguracionDelSalon = {
   zonaHoraria: 'America/Tegucigalpa',
   intervaloMin: 30,
   maxCitasPendientes: 2,
+  maxServiciosPorCita: 3,
   diasDeAnticipacion: 60, horasParaConfirmar: 24, citasPorConexionAlDia: 5,
 };
 const nueveASeis: HorarioDelDia = { aperturaMin: 9 * 60, cierreMin: 18 * 60 };
@@ -38,7 +57,7 @@ const relojTemprano = () => new Date('2026-11-10T14:00:00Z');
 const CODIGO = 'ABCDE23456';
 
 const solicitud: SolicitudDeCita = {
-  servicioId: 1,
+  servicioIds: [1],
   fecha: '2026-11-10',
   inicio: '10:00',
   contacto: { nombre: 'Ana López', telefono: '9999-0000', correo: null },
@@ -48,7 +67,7 @@ function crearEscenario({
   configuracion = configuracionDelSalon as ConfiguracionDelSalon | null,
   horarioDelDia = nueveASeis as HorarioDelDia | null,
   bloqueos = [] as Bloqueo[],
-  servicio = manicura as Servicio | null,
+  catalogo = [manicura, pedicure, cejas] as Servicio[],
   ocupadas = [] as FranjaOcupada[],
   clientaExistente = null as Cliente | null,
   citasVigentes = 0,
@@ -59,7 +78,7 @@ function crearEscenario({
       horarioDelDia: vi.fn(async () => horarioDelDia),
     },
     bloqueos: { delDia: vi.fn(async () => bloqueos) },
-    servicios: { obtenerActivoPorId: vi.fn(async () => servicio) },
+    servicios: { obtenerActivoPorId: vi.fn(async (id: number) => catalogo.find((servicio) => servicio.id === id) ?? null) },
     clientes: {
       buscarPorTelefono: vi.fn(async () => clientaExistente),
       crear: vi.fn(async () => ana),
@@ -89,11 +108,11 @@ describe('AgendarCita', () => {
     expect(repositorios.clientes.crear).toHaveBeenCalledWith(expect.objectContaining({ telefono: '99990000' }));
     expect(repositorios.citas.crear).toHaveBeenCalledWith({
       clienteId: ana.id,
-      servicioId: 1,
       fecha: '2026-11-10',
       inicioMin: 600,
       duracionMin: 60,
       precio: 250,
+      servicios: [{ servicioId: 1, duracionMin: 60, precio: 250 }],
       nombreEscrito: 'Ana López',
       codigoHash: hashDeCodigo(CODIGO),
     });
@@ -220,7 +239,7 @@ describe('AgendarCita', () => {
   });
 
   it('rechaza un servicio que no existe', async () => {
-    const { caso } = crearEscenario({ servicio: null });
+    const { caso } = crearEscenario({ catalogo: [] });
 
     await expect(caso.ejecutar(solicitud)).rejects.toBeInstanceOf(NoEncontrado);
   });
@@ -277,5 +296,62 @@ describe('AgendarCita', () => {
     const conTelefonoCorto = { ...solicitud, contacto: { ...solicitud.contacto, telefono: '123' } };
 
     await expect(caso.ejecutar(conTelefonoCorto)).rejects.toBeInstanceOf(DatosInvalidos);
+  });
+});
+
+describe('AgendarCita con varios servicios', () => {
+  const conServicios = (servicioIds: number[], cambios: Partial<SolicitudDeCita> = {}) => ({ ...solicitud, servicioIds, ...cambios });
+
+  it('los agenda seguidos en una sola cita: suma la duracion y el precio, en el orden elegido', async () => {
+    const { caso, repositorios } = crearEscenario();
+
+    await caso.ejecutar(conServicios([2, 1]));
+
+    expect(repositorios.citas.crear).toHaveBeenCalledWith(
+      expect.objectContaining({
+        inicioMin: 600,
+        duracionMin: 135,
+        precio: 550,
+        servicios: [
+          { servicioId: 2, duracionMin: 75, precio: 300 },
+          { servicioId: 1, duracionMin: 60, precio: 250 },
+        ],
+      }),
+    );
+  });
+
+  it('la suma tiene que caber antes del cierre', async () => {
+    // 17:00 + 2 h 15 min termina a las 19:15; el salon cierra a las 18:00.
+    const { caso, repositorios } = crearEscenario();
+
+    await expect(caso.ejecutar(conServicios([1, 2], { inicio: '17:00' }))).rejects.toThrow('fuera del horario');
+    expect(repositorios.citas.crear).not.toHaveBeenCalled();
+  });
+
+  it('no se cruza con otra cita en ningun momento de la suma', async () => {
+    // 10:00 a 12:15 choca con la cita de las 12:00, aunque cada servicio solo no lo haria.
+    const { caso } = crearEscenario({ ocupadas: [{ inicioMin: 12 * 60, duracionMin: 30 }] });
+
+    await expect(caso.ejecutar(conServicios([1, 2]))).rejects.toBeInstanceOf(Conflicto);
+  });
+
+  it('no deja juntar mas servicios de los que permite la duena', async () => {
+    const { caso, repositorios } = crearEscenario({ configuracion: { ...configuracionDelSalon, maxServiciosPorCita: 2 } });
+
+    await expect(caso.ejecutar(conServicios([1, 2, 3]))).rejects.toThrow('hasta 2 servicios por cita');
+    expect(repositorios.citas.crear).not.toHaveBeenCalled();
+  });
+
+  it('con un maximo de 1 lo dice en singular', async () => {
+    const { caso } = crearEscenario({ configuracion: { ...configuracionDelSalon, maxServiciosPorCita: 1 } });
+
+    await expect(caso.ejecutar(conServicios([1, 2]))).rejects.toThrow('Solo se puede elegir un servicio por cita.');
+  });
+
+  it('si uno de los servicios ya no existe, no agenda ninguno', async () => {
+    const { caso, repositorios } = crearEscenario();
+
+    await expect(caso.ejecutar(conServicios([1, 99]))).rejects.toBeInstanceOf(NoEncontrado);
+    expect(repositorios.citas.crear).not.toHaveBeenCalled();
   });
 });

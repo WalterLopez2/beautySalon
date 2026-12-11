@@ -91,6 +91,30 @@ describe('ResumenDeIngresos', () => {
     ])
   })
 
+  it('una cita con varios servicios suma cada uno por separado, con su precio', () => {
+    // Arrange: Ana se hizo corte y manicure en la misma cita; Luisa, solo corte.
+    const resumen = resumenCon(
+      {
+        id: 1,
+        estado: 'atendida',
+        servicioNombre: 'Corte + Manicure',
+        precio: 550,
+        servicios: [
+          { id: 1, nombre: 'Corte', duracionMin: 45, precio: 250 },
+          { id: 2, nombre: 'Manicure', duracionMin: 60, precio: 300 },
+        ],
+      },
+      { id: 2, estado: 'atendida', servicioNombre: 'Corte', precio: 250 },
+    )
+
+    // Act y Assert
+    expect(resumen.total()).toBe(800)
+    expect(resumen.serviciosMasVendidos()).toEqual([
+      { servicioNombre: 'Corte', veces: 2, total: 500, proporcion: 1 },
+      { servicioNombre: 'Manicure', veces: 1, total: 300, proporcion: 300 / 500 },
+    ])
+  })
+
   it('el mes suma todo el mes y se desglosa por semana', () => {
     // Arrange: dos en la semana del 23 al 29, una el 30 y una de octubre.
     const resumen = resumenDe(

@@ -41,7 +41,11 @@ Lo define [`render.yaml`](../render.yaml) con `autoDeployTrigger: checksPass`: *
   ```
 
   A propósito **no guarda datos personales**: ni el cuerpo (teléfonos, nombres, contraseñas), ni la query, ni las cookies, ni la IP. La ruta se recorta a 200 caracteres y las revisiones de salud que salen bien no se registran (Render las hace a cada rato).
-- Los errores inesperados (500) se registran completos solo en el servidor; a la persona se le muestra un mensaje genérico.
+- Los errores inesperados (500) dejan **una línea JSON** en los mismos Logs, sin datos de las clientas. A la persona solo se le muestra un mensaje genérico:
+  ```
+  {"nivel":"error","metodo":"POST","ruta":"/api/citas","tipo":"DatabaseError","codigo":"23505","restriccion":"clientes_telefono_unico","tabla":"clientes"}
+  ```
+  De un error de PostgreSQL se guarda solo el código, la restricción y la tabla: su mensaje y su `detail` pueden traer el valor que falló (por ejemplo, un teléfono). De un error del código se guardan el tipo, el mensaje (hasta 300 caracteres) y hasta 5 líneas de dónde pasó.
 
 ## Secretos
 

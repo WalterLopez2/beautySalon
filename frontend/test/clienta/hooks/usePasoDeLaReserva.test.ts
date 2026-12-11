@@ -46,6 +46,25 @@ describe('usePasoDeLaReserva', () => {
     expect(result.current.paso).toBe('servicio')
   })
 
+  it('si "Continuar" no pudo avanzar, no salta solo cuando el paso se completa', () => {
+    const { result, rerender } = abrir(SolicitudDeCita.vacia())
+    act(() => result.current.continuar())
+
+    rerender({ solicitud: conDia })
+
+    expect(result.current.paso).toBe('servicio')
+  })
+
+  it('tocar un paso que falta no lo deja pendiente para despues', () => {
+    const { result, rerender } = abrir(conDia)
+    act(() => result.current.ir('hora'))
+    act(() => result.current.ir('datos'))
+
+    rerender({ solicitud: conDia.conHora('10:00') })
+
+    expect(result.current.paso).toBe('hora')
+  })
+
   it('se puede ir a un paso hecho, no a uno que falta', () => {
     const { result } = abrir(conDia)
 

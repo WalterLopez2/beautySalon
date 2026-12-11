@@ -64,7 +64,8 @@ describe('TarjetaTuCita', () => {
   it('con dia y hora muestra la fecha y el horario completo', () => {
     dibujar({ solicitud: conDos.conFecha('2026-12-15').conHora('10:00') })
 
-    expect(within(tarjeta()).getByText('Martes, 15 de diciembre')).toBeTruthy()
+    // La mayuscula inicial la pone el estilo (fecha-en-palabras), como en el resto de la pagina.
+    expect(within(tarjeta()).getByText(/^martes, 15 de diciembre$/i)).toBeTruthy()
     expect(within(tarjeta()).getByText(/^10:00\sa\.\sm\.\s-\s11:45\sa\.\sm\.$/)).toBeTruthy()
   })
 

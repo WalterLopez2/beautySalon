@@ -3,7 +3,7 @@
 
 import express, { type Express } from 'express';
 import { crearRutasDeLaClienta, type DependenciasDeLaClienta } from './clienta/rutas';
-import { manejadorDeErrores, rutaNoEncontrada } from './compartido/http/manejadorDeErrores';
+import { crearManejadorDeErrores, rutaNoEncontrada } from './compartido/http/manejadorDeErrores';
 import { crearRutasDeLaPagina } from './compartido/http/paginaCompilada';
 import { registroDePeticiones, type Medir, type Registrar } from './compartido/http/registroDePeticiones';
 import type { EstadoDeSalud } from './compartido/salud/RevisarSalud';
@@ -72,6 +72,6 @@ export function crearApp(
   }
 
   app.use(rutaNoEncontrada);
-  app.use(manejadorDeErrores);
+  app.use(crearManejadorDeErrores());
   return app;
 }

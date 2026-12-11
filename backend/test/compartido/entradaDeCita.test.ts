@@ -30,6 +30,10 @@ describe('leerSolicitudDeCita: servicios', () => {
     expect(leerSolicitudDeCita({ ...base, servicioId: 2 }).servicioIds).toEqual([2]);
   });
 
+  it('si llegan los dos, manda la lista', () => {
+    expect(leerSolicitudDeCita({ ...base, servicioIds: [3, 1], servicioId: 2 }).servicioIds).toEqual([3, 1]);
+  });
+
   it.each([
     ['sin servicios', {}],
     ['una lista vacia', { servicioIds: [] }],

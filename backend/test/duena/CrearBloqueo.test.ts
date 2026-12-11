@@ -10,6 +10,7 @@ function cita(id: number, inicio: string, estado: EstadoCita): CitaRegistrada {
     id,
     servicioId: 1,
     servicioNombre: 'Manicura',
+    servicios: [{ id: 1, nombre: 'Manicura', duracionMin: 60, precio: 250 }],
     fecha: '2026-11-10',
     inicio,
     duracionMin: 60,

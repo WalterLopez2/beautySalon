@@ -172,6 +172,7 @@ function leerHorarioSemanal(cuerpo: unknown): HorarioSemanal {
         zonaHoraria: () => leerTexto(datos.zonaHoraria, 'zonaHoraria', LARGO_MAXIMO.zonaHoraria),
         intervaloMin: () => leerEnteroPositivo(datos.intervaloMin, 'intervaloMin'),
         maxCitasPendientes: () => leerEnteroPositivo(datos.maxCitasPendientes, 'maxCitasPendientes'),
+        maxServiciosPorCita: () => leerEnteroPositivo(datos.maxServiciosPorCita, 'maxServiciosPorCita'),
         diasDeAnticipacion: () => leerEnteroPositivo(datos.diasDeAnticipacion, 'diasDeAnticipacion'),
         horasParaConfirmar: () => leerEnteroPositivo(datos.horasParaConfirmar, 'horasParaConfirmar'),
         citasPorConexionAlDia: () => leerEnteroPositivo(datos.citasPorConexionAlDia, 'citasPorConexionAlDia'),

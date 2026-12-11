@@ -185,6 +185,7 @@ export interface HorarioSemanalDTO {
   zonaHoraria: string | null
   intervaloMin: number | null
   maxCitasPendientes: number | null // citas por venir que puede tener una misma clienta
+  maxServiciosPorCita: number | null // cuantos servicios se pueden juntar en una cita
   diasDeAnticipacion: number | null
   horasParaConfirmar: number | null
   citasPorConexionAlDia: number | null
@@ -195,6 +196,7 @@ export interface GuardarHorarioDTO {
   zonaHoraria: string
   intervaloMin: number
   maxCitasPendientes: number
+  maxServiciosPorCita: number
   diasDeAnticipacion: number
   horasParaConfirmar: number
   citasPorConexionAlDia: number

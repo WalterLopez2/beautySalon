@@ -12,7 +12,8 @@ describe('RepositorioCitas: consulta publica con telefono y codigo', () => {
     await new RepositorioCitas({ query } as Consultor).listarPorTelefonoYCodigo('99990000', 'hash-del-codigo');
 
     const [sql, valores] = query.mock.calls[0];
-    return { condicion: sql.replace(/\s+/g, ' ').split(' WHERE ').slice(1).join(' WHERE '), valores };
+    // La condicion de afuera: la lista de servicios tiene su propio WHERE adentro.
+    return { condicion: sql.replace(/\s+/g, ' ').split(' WHERE ').at(-1) ?? '', valores };
   }
 
   it('el codigo tiene que ser el de la misma cita que se devuelve', async () => {
@@ -36,7 +37,7 @@ describe('RepositorioCitas: la base rechaza un cruce', () => {
     });
     return new RepositorioCitas({ query } as unknown as Consultor);
   }
-  const nueva = { fecha: '2026-12-01', inicioMin: 600, duracionMin: 60 } as NuevaCita;
+  const nueva = { fecha: '2026-12-01', inicioMin: 600, duracionMin: 60, servicios: [{ servicioId: 1, duracionMin: 60, precio: 250 }] } as NuevaCita;
 
   it('lo explica como hora ocupada (409), no como error del servidor', async () => {
     await expect(repositorioQueFallaCon('23P01').crear(nueva)).rejects.toBeInstanceOf(Conflicto);
@@ -51,7 +52,7 @@ describe('RepositorioCitas: estado con que nace la cita', () => {
   // Solo interesa el INSERT: la lectura de la cita creada no encuentra nada.
   async function estadoInsertado(cambios: Partial<NuevaCita>) {
     const query = vi.fn(async (_sql: string, _valores?: unknown[]) => ({ rows: [{ id: 1 }], rowCount: 1 }));
-    const nueva = { clienteId: 7, servicioId: 1, fecha: '2026-12-01', inicioMin: 600, duracionMin: 60, precio: 250, nombreEscrito: 'Ana', codigoHash: 'hash', ...cambios } as NuevaCita;
+    const nueva = { clienteId: 7, fecha: '2026-12-01', inicioMin: 600, duracionMin: 60, precio: 250, servicios: [{ servicioId: 1, duracionMin: 60, precio: 250 }], nombreEscrito: 'Ana', codigoHash: 'hash', ...cambios } as NuevaCita;
     await new RepositorioCitas({ query } as Consultor).crear(nueva).catch(() => {});
 
     const [sql, valores] = query.mock.calls[0];

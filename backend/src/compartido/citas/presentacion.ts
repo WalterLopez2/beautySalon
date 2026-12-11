@@ -8,6 +8,7 @@ export function aCitaDTO(cita: CitaRegistrada) {
     id: cita.id,
     servicioId: cita.servicioId,
     servicioNombre: cita.servicioNombre,
+    servicios: cita.servicios,
     fecha: cita.fecha,
     inicio: cita.inicio,
     duracionMin: cita.duracionMin,

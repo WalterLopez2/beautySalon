@@ -12,8 +12,10 @@ import {
   identificarClienta,
   leerConfiguracion,
   leerDiaDeAtencion,
-  leerServicioActivo,
+  franjaDeLosServicios,
+  leerServiciosActivos,
   rechazarSiQuedaFueraDelHorario,
+  rechazarSiSonDemasiados,
   rechazarSiYaPaso,
   registrarCita,
   revisarQueEsteLibre,
@@ -72,10 +74,11 @@ export class AgendarCita {
       }
 
       const dia = await leerDiaDeAtencion({ horario, bloqueos }, fecha);
-      const servicio = await leerServicioActivo(servicios, solicitud.servicioId);
+      rechazarSiSonDemasiados(solicitud.servicioIds.length, configuracion.maxServiciosPorCita);
+      const elegidos = await leerServiciosActivos(servicios, solicitud.servicioIds);
 
       // La clienta solo puede elegir los turnos que ofrece el salon.
-      const franja = { inicioMin, duracionMin: servicio.duracionMin };
+      const franja = franjaDeLosServicios(inicioMin, elegidos);
       rechazarSiQuedaFueraDelHorario(franja, dia.horario);
       if (!respetaElIntervalo(franja.inicioMin, dia.horario, configuracion.intervaloMin)) {
         throw new DatosInvalidos(['Esa hora no coincide con los turnos que ofrece el salon.']);
@@ -94,7 +97,7 @@ export class AgendarCita {
       const clienta = await identificarClienta(clientes, { ...solicitud.contacto, telefono });
       return registrarCita(
         citas,
-        { clienta, servicio, fecha, inicioMin, nombreEscrito: solicitud.contacto.nombre },
+        { clienta, servicios: elegidos, fecha, inicioMin, nombreEscrito: solicitud.contacto.nombre },
         this.generarCodigo,
       );
     });

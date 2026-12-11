@@ -14,6 +14,7 @@ interface FilaConfiguracion {
   zona_horaria: string;
   intervalo_min: number;
   max_citas_pendientes: number;
+  max_servicios_por_cita: number;
   dias_de_anticipacion: number;
   horas_para_confirmar: number;
   citas_por_conexion_al_dia: number;
@@ -34,7 +35,7 @@ export class RepositorioHorario {
 
   async obtenerConfiguracion(): Promise<ConfiguracionDelSalon | null> {
     const resultado = await this.baseDeDatos.query<FilaConfiguracion>(
-      `SELECT zona_horaria, intervalo_min, max_citas_pendientes,
+      `SELECT zona_horaria, intervalo_min, max_citas_pendientes, max_servicios_por_cita,
               dias_de_anticipacion, horas_para_confirmar, citas_por_conexion_al_dia
        FROM configuracion_salon`,
     );
@@ -44,6 +45,7 @@ export class RepositorioHorario {
           zonaHoraria: fila.zona_horaria,
           intervaloMin: fila.intervalo_min,
           maxCitasPendientes: fila.max_citas_pendientes,
+          maxServiciosPorCita: fila.max_servicios_por_cita,
           diasDeAnticipacion: fila.dias_de_anticipacion,
           horasParaConfirmar: fila.horas_para_confirmar,
           citasPorConexionAlDia: fila.citas_por_conexion_al_dia,
@@ -77,15 +79,16 @@ export class RepositorioHorario {
     await this.baseDeDatos.query(
       `INSERT INTO configuracion_salon
          (id, zona_horaria, intervalo_min, max_citas_pendientes,
-          dias_de_anticipacion, horas_para_confirmar, citas_por_conexion_al_dia)
-       VALUES (TRUE, $1, $2, $3, $4, $5, $6)
+          dias_de_anticipacion, horas_para_confirmar, citas_por_conexion_al_dia, max_servicios_por_cita)
+       VALUES (TRUE, $1, $2, $3, $4, $5, $6, $7)
        ON CONFLICT (id) DO UPDATE
        SET zona_horaria = EXCLUDED.zona_horaria,
            intervalo_min = EXCLUDED.intervalo_min,
            max_citas_pendientes = EXCLUDED.max_citas_pendientes,
            dias_de_anticipacion = EXCLUDED.dias_de_anticipacion,
            horas_para_confirmar = EXCLUDED.horas_para_confirmar,
-           citas_por_conexion_al_dia = EXCLUDED.citas_por_conexion_al_dia`,
+           citas_por_conexion_al_dia = EXCLUDED.citas_por_conexion_al_dia,
+           max_servicios_por_cita = EXCLUDED.max_servicios_por_cita`,
       [
         configuracion.zonaHoraria,
         configuracion.intervaloMin,
@@ -93,6 +96,7 @@ export class RepositorioHorario {
         configuracion.diasDeAnticipacion,
         configuracion.horasParaConfirmar,
         configuracion.citasPorConexionAlDia,
+        configuracion.maxServiciosPorCita,
       ],
     );
     await this.baseDeDatos.query('DELETE FROM horario_semanal');

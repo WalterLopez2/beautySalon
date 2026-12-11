@@ -14,7 +14,9 @@ class ObservadorFalso {
   static ultimo: ObservadorFalso | null = null
   readonly observados: Element[] = []
   desconectado = false
-  constructor(readonly avisar: IntersectionObserverCallback) {
+  readonly avisar: IntersectionObserverCallback
+  constructor(avisar: IntersectionObserverCallback) {
+    this.avisar = avisar
     ObservadorFalso.ultimo = this
   }
   observe(elemento: Element) {
@@ -79,7 +81,17 @@ describe('useSeccionActual', () => {
   it('si se ven dos a la vez, gana la que va primero en la pagina', () => {
     const { result } = renderHook(() => useSeccionActual(IDS))
 
-    avisar({ 'mis-citas': true, reservar: true })
+    // El aviso trae primero la de mas abajo: el orden de la pagina manda igual.
+    avisar({ reservar: true, 'mis-citas': true })
+
+    expect(result.current).toBe('reservar')
+  })
+
+  it('una seccion sigue marcada aunque llegue el aviso de otra', () => {
+    const { result } = renderHook(() => useSeccionActual(IDS))
+
+    avisar({ reservar: true })
+    avisar({ 'mis-citas': true })
 
     expect(result.current).toBe('reservar')
   })

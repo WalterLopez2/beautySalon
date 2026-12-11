@@ -165,14 +165,14 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font: 500 22px var(--fuente-titulos);
-  letter-spacing: 0.22em;
+  font: 600 26px var(--fuente-titulos);
+  letter-spacing: 0.04em;
   color: var(--color-gold);
 }
 
 .encabezado__enlaces {
   display: flex;
-  gap: 24px;
+  gap: 28px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -190,6 +190,17 @@
 
 .encabezado__enlaces a:hover {
   color: var(--color-gold);
+}
+
+/* La seccion donde esta la clienta: texto pleno y una linea dorada debajo. */
+.encabezado__enlaces a[aria-current='location'] {
+  box-shadow: inset 0 -1px var(--color-gold);
+  color: var(--color-ink);
+}
+
+.encabezado__enlaces a:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 3px;
 }
 
 /* ----- Portada ----- */
@@ -1207,9 +1218,12 @@
     height: auto;
   }
 
+  /* En el celular comparte la fila con el tema y "Agendar": un nombre como
+     "Delmy Beauty Studio" entra entero. */
   .encabezado__marca {
     flex: 1;
-    letter-spacing: 0.14em;
+    font-size: clamp(16px, 4.4vw, 22px);
+    letter-spacing: 0.02em;
   }
 
   .encabezado__enlaces {

@@ -73,6 +73,7 @@ async function simularApi(page: Page): Promise<SolicitudDeCitaDTO[]> {
         id: 77,
         servicioId: solicitud.servicioIds[0],
         servicioNombre: 'Manicure',
+        servicios: [{ id: solicitud.servicioIds[0], nombre: 'Manicure', duracionMin: 45, precio: 300 }],
         fecha: solicitud.fecha,
         inicio: solicitud.inicio,
         duracionMin: 45,

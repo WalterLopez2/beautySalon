@@ -77,10 +77,19 @@ export interface EstadoDelLogoDTO {
   actualizadoEn: string | null // null = no hay logo
 }
 
+// Un servicio de la cita, con el precio y la duracion del dia que se agendo.
+export interface ServicioDeLaCitaDTO {
+  id: number
+  nombre: string
+  duracionMin: number
+  precio: number
+}
+
 export interface CitaDTO {
   id: number
-  servicioId: number
-  servicioNombre: string
+  servicioId: number // el primero de la lista
+  servicioNombre: string // los nombres juntos: "Pedicure + Manicura"
+  servicios: ServicioDeLaCitaDTO[] // en el orden en que se hacen
   fecha: string // YYYY-MM-DD
   inicio: string // HH:MM
   duracionMin: number
@@ -106,7 +115,7 @@ export interface ContactoDTO {
 }
 
 export interface SolicitudDeCitaDTO {
-  servicioId: number
+  servicioIds: number[] // en orden: se hacen seguidos
   fecha: string
   inicio: string
   contacto: ContactoDTO

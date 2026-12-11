@@ -1,6 +1,6 @@
 // Cita ya guardada, tal como la ve la clienta en su comprobante o historial.
 
-import type { CitaDTO, EstadoCita } from '../tipos/api.ts'
+import type { CitaDTO, EstadoCita, ServicioDeLaCitaDTO } from '../tipos/api.ts'
 import { formatearFecha, formatearLempiras } from '../utils/formato.ts'
 import { Franja } from './Franja.ts'
 
@@ -29,6 +29,8 @@ export class Cita {
   readonly franja: Franja
   readonly estado: EstadoCita
   readonly precio: number
+  // Varios servicios seguidos; el precio y la duracion de la cita son la suma.
+  readonly servicios: readonly ServicioDeLaCitaDTO[]
 
   constructor(
     id: number,
@@ -37,6 +39,7 @@ export class Cita {
     franja: Franja,
     estado: EstadoCita,
     precio: number,
+    servicios: readonly ServicioDeLaCitaDTO[],
   ) {
     this.id = id
     this.servicioNombre = servicioNombre
@@ -44,6 +47,7 @@ export class Cita {
     this.franja = franja
     this.estado = estado
     this.precio = precio
+    this.servicios = servicios
   }
 
   static desdeDTO(dto: CitaDTO): Cita {
@@ -54,6 +58,7 @@ export class Cita {
       new Franja(dto.inicio, dto.duracionMin),
       dto.estado,
       dto.precio,
+      dto.servicios,
     )
   }
 

@@ -81,7 +81,7 @@ export class SolicitudDeCita {
     }
 
     return {
-      servicioId: servicio.id,
+      servicioIds: [servicio.id],
       fecha: this.fecha,
       inicio: this.hora,
       contacto: this.contacto.aDTO(),

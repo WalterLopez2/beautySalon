@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 //
-// El servicio que la clienta pide desde una tarjeta de "Servicios" queda
-// elegido en Reservar, aunque el formulario ya estuviera abierto.
+// La clienta marca uno o varios servicios (hasta el maximo de la duena). El
+// que pide desde una tarjeta de "Servicios" se suma a lo elegido, aunque el
+// formulario ya estuviera abierto.
 
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -13,7 +14,8 @@ import { Servicio } from '../../../src/compartido/dominio/Servicio.ts'
 
 const CORTE = new Servicio(1, 'Corte', '', 250, 45, 'Cabello')
 const MANICURA = new Servicio(3, 'Manicura', '', 200, 45, 'Unas')
-const PLAZO = {} as PlazoDeReserva
+const PEDICURE = new Servicio(4, 'Pedicure', '', 300, 60, 'Pedicure')
+const PLAZO = { maxServiciosPorCita: 2 } as PlazoDeReserva
 const CASO = {} as AgendarCita
 
 function abrir(pedido: PedidoDeServicio | null) {
@@ -22,45 +24,71 @@ function abrir(pedido: PedidoDeServicio | null) {
 
 afterEach(cleanup)
 
-describe('useAgendamiento con un servicio pedido', () => {
-  it('sin pedido empieza sin servicio', () => {
+const elegidos = (result: { current: ReturnType<typeof useAgendamiento> }) => result.current.solicitud.servicios
+
+describe('useAgendamiento: varios servicios', () => {
+  it('marcar agrega el servicio y volver a marcarlo lo quita', () => {
     const { result } = abrir(null)
 
-    expect(result.current.solicitud.servicio).toBeNull()
+    act(() => result.current.alternarServicio(CORTE))
+    act(() => result.current.alternarServicio(MANICURA))
+    expect(elegidos(result)).toEqual([CORTE, MANICURA])
+
+    act(() => result.current.alternarServicio(CORTE))
+    expect(elegidos(result)).toEqual([MANICURA])
+  })
+
+  it('respeta el maximo de servicios que puso la duena', () => {
+    const { result } = abrir(null)
+
+    act(() => result.current.alternarServicio(CORTE))
+    act(() => result.current.alternarServicio(MANICURA))
+    act(() => result.current.alternarServicio(PEDICURE))
+
+    expect(elegidos(result)).toEqual([CORTE, MANICURA])
+  })
+})
+
+describe('useAgendamiento con un servicio pedido', () => {
+  it('sin pedido empieza sin servicios', () => {
+    const { result } = abrir(null)
+
+    expect(elegidos(result)).toEqual([])
   })
 
   it('si el pedido llega antes de abrir el formulario, empieza con ese servicio', () => {
     const { result } = abrir({ servicio: MANICURA })
 
-    expect(result.current.solicitud.servicio).toBe(MANICURA)
+    expect(elegidos(result)).toEqual([MANICURA])
   })
 
-  it('un pedido nuevo cambia el servicio y conserva el dia elegido', () => {
+  it('un pedido nuevo se suma a lo elegido y conserva el dia', () => {
     const { result, rerender } = abrir(null)
+    act(() => result.current.alternarServicio(MANICURA))
     act(() => result.current.elegirFecha('2026-12-15'))
 
     rerender({ pedido: { servicio: CORTE } })
 
-    expect(result.current.solicitud.servicio).toBe(CORTE)
+    expect(elegidos(result)).toEqual([MANICURA, CORTE])
     expect(result.current.solicitud.fecha).toBe('2026-12-15')
   })
 
-  it('pedir otra vez el mismo servicio lo vuelve a elegir aunque la clienta lo haya cambiado', () => {
+  it('pedir otra vez un servicio que la clienta quito lo vuelve a agregar', () => {
     const { result, rerender } = abrir({ servicio: CORTE })
-    act(() => result.current.elegirServicio(MANICURA))
+    act(() => result.current.alternarServicio(CORTE))
 
     rerender({ pedido: { servicio: CORTE } })
 
-    expect(result.current.solicitud.servicio).toBe(CORTE)
+    expect(elegidos(result)).toEqual([CORTE])
   })
 
   it('el mismo pedido no pisa lo que la clienta cambio despues', () => {
     const pedido = { servicio: CORTE }
     const { result, rerender } = abrir(pedido)
-    act(() => result.current.elegirServicio(MANICURA))
+    act(() => result.current.alternarServicio(CORTE))
 
     rerender({ pedido })
 
-    expect(result.current.solicitud.servicio).toBe(MANICURA)
+    expect(elegidos(result)).toEqual([])
   })
 })

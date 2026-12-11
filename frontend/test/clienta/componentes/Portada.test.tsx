@@ -24,6 +24,7 @@ const salon = Salon.desdeDTO({
     horasParaConfirmar: 2,
     diasLibres: [],
     zonaHoraria: 'America/Tegucigalpa',
+    maxServiciosPorCita: 3,
   },
   diasDeAtencion: [
     { diaSemana: 2, apertura: '09:00', cierre: '18:00' },

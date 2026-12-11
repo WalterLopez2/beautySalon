@@ -154,6 +154,7 @@ describe('Salon: abierto o cerrado ahora', () => {
     horasParaConfirmar: 2,
     diasLibres: [],
     zonaHoraria: 'America/Tegucigalpa',
+    maxServiciosPorCita: 3,
   }
   const salon = Salon.desdeDTO({
     informacion: null,

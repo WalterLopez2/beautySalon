@@ -27,7 +27,7 @@ function salonCon(cambios: Partial<InformacionDelSalonDTO> = {}, zonaHoraria: st
   }
   // Sin zona = el salon todavia no recibe reservas (no hay plazo).
   const reservas: PlazoDeReservaDTO | null = zonaHoraria
-    ? { hoy: '2026-12-01', ahora: '08:00', ultimaFecha: '2026-12-31', horasParaConfirmar: 24, diasLibres: [], zonaHoraria }
+    ? { hoy: '2026-12-01', ahora: '08:00', ultimaFecha: '2026-12-31', horasParaConfirmar: 24, diasLibres: [], zonaHoraria, maxServiciosPorCita: 3 }
     : null
   return Salon.desdeDTO({ informacion, reservas, diasDeAtencion: [], preguntas: [], versionDelLogo: null })
 }

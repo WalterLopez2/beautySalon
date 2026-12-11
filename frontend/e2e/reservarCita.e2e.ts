@@ -30,7 +30,7 @@ const SALON: SalonDTO = {
     facebook: null,
     tiktok: null,
   },
-  reservas: { hoy: '2026-11-26', ahora: '08:00', ultimaFecha: '2026-12-31', horasParaConfirmar: 24, diasLibres: [], zonaHoraria: 'America/Tegucigalpa' },
+  reservas: { hoy: '2026-11-26', ahora: '08:00', ultimaFecha: '2026-12-31', horasParaConfirmar: 24, diasLibres: [], zonaHoraria: 'America/Tegucigalpa', maxServiciosPorCita: 3 },
   diasDeAtencion: [1, 2, 3, 4, 5, 6].map((diaSemana) => ({ diaSemana, apertura: '09:00', cierre: '18:00' })),
   preguntas: [],
   versionDelLogo: null,

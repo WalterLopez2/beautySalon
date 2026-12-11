@@ -57,6 +57,11 @@ export function formatearHora(hora: string): string {
   return HORA_CORTA.format(referencia)
 }
 
+// "1 servicio" o "3 servicios".
+export function formatearCantidadDeServicios(cantidad: number): string {
+  return cantidad === 1 ? '1 servicio' : `${cantidad} servicios`
+}
+
 export function formatearDuracion(minutos: number): string {
   const horas = Math.floor(minutos / MINUTOS_POR_HORA)
   const restantes = minutos % MINUTOS_POR_HORA

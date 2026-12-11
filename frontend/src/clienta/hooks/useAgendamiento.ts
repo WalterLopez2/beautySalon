@@ -3,6 +3,7 @@
 
 import { useState } from 'react'
 import { HoraOcupada, type AgendarCita } from '../features/agendamiento/AgendarCita.ts'
+import type { PedidoDeServicio } from '../features/agendamiento/PedidoDeServicio.ts'
 import type { PlazoDeReserva } from '../features/agendamiento/PlazoDeReserva.ts'
 import type { CitaAgendada } from '../features/agendamiento/repositorioCitas.ts'
 import { SolicitudDeCita } from '../features/agendamiento/SolicitudDeCita.ts'
@@ -29,14 +30,28 @@ interface Agendamiento {
 
 const CONFLICTO = 409
 
+function conElPedido(solicitud: SolicitudDeCita, pedido: PedidoDeServicio | null): SolicitudDeCita {
+  return pedido ? solicitud.conServicio(pedido.servicio) : solicitud
+}
+
+// `pedido`: el servicio que la clienta eligio desde "Servicios" (null si no pidio).
 export function useAgendamiento(
   plazo: PlazoDeReserva,
   caso: AgendarCita = contenedor.agendarCita,
+  pedido: PedidoDeServicio | null = null,
 ): Agendamiento {
-  const [solicitud, setSolicitud] = useState(SolicitudDeCita.vacia())
+  const [solicitud, setSolicitud] = useState(() => conElPedido(SolicitudDeCita.vacia(), pedido))
+  const [pedidoAplicado, setPedidoAplicado] = useState(pedido)
   const [citaConfirmada, setCitaConfirmada] = useState<CitaAgendada | null>(null)
   const [enviando, setEnviando] = useState(false)
   const [errores, setErrores] = useState<string[]>([])
+
+  // Un pedido nuevo se aplica mientras se dibuja (sin efecto): elige el
+  // servicio y deja el dia que la clienta ya habia elegido.
+  if (pedido !== pedidoAplicado) {
+    setPedidoAplicado(pedido)
+    setSolicitud(conElPedido(solicitud, pedido))
+  }
 
   // Al tocar el formulario se borran los errores: no se regana a la clienta
   // mientras esta corrigiendo.

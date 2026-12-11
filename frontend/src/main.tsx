@@ -4,13 +4,17 @@ import './index.css'
 import App from './App.tsx'
 import { registrarServiceWorker } from './compartido/utils/serviceWorker.ts'
 import { vistaDeLaRuta } from './compartido/utils/rutas.ts'
-import { almacenDelNavegador, aplicarTema, leerPreferencia } from './duena/features/tema/PreferenciaDeTema.ts'
+import {
+  almacenDelNavegador,
+  aplicarTema,
+  leerPreferencia,
+  lugarDelTema,
+} from './compartido/dominio/PreferenciaDeTema.ts'
 
-// El tema del panel se aplica ANTES de dibujar: asi no parpadea el tema
-// equivocado mientras carga. La pagina publica sigue al equipo.
-if (vistaDeLaRuta(window.location.pathname) === 'duena') {
-  aplicarTema(document.documentElement, leerPreferencia(almacenDelNavegador()))
-}
+// El tema elegido se aplica ANTES de dibujar: asi no parpadea el tema
+// equivocado mientras carga. La pagina y el panel tienen cada uno el suyo.
+const lugar = lugarDelTema(vistaDeLaRuta(window.location.pathname))
+aplicarTema(document.documentElement, leerPreferencia(almacenDelNavegador(), lugar))
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

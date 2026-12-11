@@ -11,14 +11,14 @@
   /* Modo claro en blanco hueso: un blanco calido y apagado, sin el tono
      amarillo de antes. Las tarjetas (surface) van un poco mas claras que el
      fondo para que se distingan. Los textos pasan WCAG AA (4,5) sobre el
-     fondo, las tarjetas y la arena. */
+     fondo, las tarjetas y la arena: lo comprueba test/compartido/coloresDelTema.test.ts. */
   --color-background: #f7f4ee;
   --color-surface: #fdfcf9;
   --color-sand: #efeae0;
   --color-ink: #4a3324;
   --color-muted: #7d6553;
-  --color-gold: #8a6a17;
-  --color-on-gold: #fff;
+  --color-gold: #7d6014;
+  --color-on-gold: #ffffff;
   --color-rose: #ecd0cb;
   --color-line: #e2d9c8;
   --color-abierto: #5fa36b;
@@ -30,41 +30,41 @@
   --fuente-firma: 'Pinyon Script', 'Segoe Script', 'Apple Chancery', cursive;
 }
 
-/* Modo oscuro. Solo cambian los colores; las vistas ya los toman de aqui y
-   no se tocan. Se activa:
-   - cuando el celular o la compu lo usan, salvo que la duena eligio Claro
-     en el panel (<html data-tema="claro">);
-   - siempre que eligio Oscuro (<html data-tema="oscuro">).
-   La pagina publica no marca <html>: sigue al equipo.
+/* Modo oscuro: cafe espresso, marfil y dorado, los del rediseno. Solo
+   cambian los colores; las vistas ya los toman de aqui y no se tocan. Se activa:
+   - cuando el celular o la compu lo usan, salvo que se eligio Claro
+     (<html data-tema="claro">);
+   - siempre que se eligio Oscuro (<html data-tema="oscuro">).
+   La pagina publica y el panel tienen cada uno su boton de tema.
    CSS no deja compartir un bloque entre una @media y un selector: los colores
-   oscuros van dos veces. Si cambias uno, cambia el otro. */
+   oscuros van dos veces. Si cambias uno, cambia el otro (una prueba lo vigila). */
 @media (prefers-color-scheme: dark) {
   :root:not([data-tema='claro']) {
-    --color-background: #231a13;
-    --color-surface: #2d221a;
-    --color-sand: #3a2c21;
-    --color-ink: #f3e9d6;
-    --color-muted: #c4b199;
-    --color-gold: #d3b057;
-    --color-on-gold: #2a1d12;
-    --color-rose: #5a3f3b;
-    --color-line: #4d3b2c;
-    --color-sombra: #000;
+    --color-background: #1b1410;
+    --color-surface: #251c16;
+    --color-sand: #2f241b;
+    --color-ink: #f4eadf;
+    --color-muted: #bba996;
+    --color-gold: #d8ae5e;
+    --color-on-gold: #1b1410;
+    --color-rose: #4a3330;
+    --color-line: #3a2e25;
+    --color-sombra: #000000;
   }
 }
 
 :root[data-tema='oscuro'] {
   color-scheme: dark;
-  --color-background: #231a13;
-  --color-surface: #2d221a;
-  --color-sand: #3a2c21;
-  --color-ink: #f3e9d6;
-  --color-muted: #c4b199;
-  --color-gold: #d3b057;
-  --color-on-gold: #2a1d12;
-  --color-rose: #5a3f3b;
-  --color-line: #4d3b2c;
-  --color-sombra: #000;
+  --color-background: #1b1410;
+  --color-surface: #251c16;
+  --color-sand: #2f241b;
+  --color-ink: #f4eadf;
+  --color-muted: #bba996;
+  --color-gold: #d8ae5e;
+  --color-on-gold: #1b1410;
+  --color-rose: #4a3330;
+  --color-line: #3a2e25;
+  --color-sombra: #000000;
 }
 
 /* Los controles del navegador (calendario, barras de scroll) siguen al tema elegido. */

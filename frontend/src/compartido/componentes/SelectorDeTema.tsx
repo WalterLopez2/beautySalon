@@ -1,6 +1,6 @@
 // Un solo boton con el tema actual (Automatico, Claro u Oscuro): al tocarlo
-// pasa al siguiente. Esta en el login y en el panel, junto a "Cerrar sesion",
-// y se ve igual que ese boton. Sin logica propia: todo lo maneja useTemaDelPanel.
+// pasa al siguiente. Esta en el encabezado de la pagina publica, y en el login
+// y el panel de la duena. Sin logica propia: todo lo maneja useTema.
 //
 // Al pasar el mouse dice a que cambia; los lectores de pantalla oyen el tema
 // actual y el siguiente.
@@ -9,9 +9,10 @@ import type { ReactNode } from 'react'
 import {
   almacenDelNavegador,
   type Almacen,
+  type LugarDelTema,
   type PreferenciaDeTema,
-} from '../features/tema/PreferenciaDeTema.ts'
-import { useTemaDelPanel } from '../hooks/useTemaDelPanel.ts'
+} from '../dominio/PreferenciaDeTema.ts'
+import { useTema } from '../hooks/useTema.ts'
 
 const TEXTOS: Record<PreferenciaDeTema, string> = {
   automatico: 'Automatico',
@@ -41,20 +42,26 @@ const ICONOS: Record<PreferenciaDeTema, ReactNode> = {
   oscuro: <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" fill="currentColor" />,
 }
 
+const NOMBRE_DEL_LUGAR: Record<LugarDelTema, string> = {
+  pagina: 'Tema de la pagina',
+  panel: 'Tema del panel',
+}
+
 interface Props {
+  lugar: LugarDelTema
   // Se pueden cambiar en las pruebas; en la pagina son los del navegador.
   almacen?: Almacen | null
   raiz?: HTMLElement
 }
 
-export function SelectorDeTema({ almacen = almacenDelNavegador(), raiz = document.documentElement }: Props) {
-  const { preferencia, siguiente, cambiar } = useTemaDelPanel(almacen, raiz)
+export function SelectorDeTema({ lugar, almacen = almacenDelNavegador(), raiz = document.documentElement }: Props) {
+  const { preferencia, siguiente, cambiar } = useTema(lugar, almacen, raiz)
 
   return (
     <button
       type="button"
       className="boton-de-tema"
-      aria-label={`Tema del panel: ${TEXTOS[preferencia]}. Cambiar a ${TEXTOS[siguiente]}`}
+      aria-label={`${NOMBRE_DEL_LUGAR[lugar]}: ${TEXTOS[preferencia]}. Cambiar a ${TEXTOS[siguiente]}`}
       title={`Cambiar a ${TEXTOS[siguiente]}`}
       onClick={cambiar}
     >

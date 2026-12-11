@@ -14,7 +14,7 @@ import { HorarioDeAtencion } from '../../../../src/clienta/features/salon/Horari
 
 // Hoy es jueves 26 de noviembre de 2026; se puede agendar hasta el 31 de
 // diciembre. Abre de lunes a sabado y la duena tomo libre el 24 de diciembre.
-const plazo = new PlazoDeReserva('2026-11-26', '2026-12-31', 24, ['2026-12-24'])
+const plazo = new PlazoDeReserva('2026-11-26', '2026-12-31', 24, ['2026-12-24'], 3)
 const horario = HorarioDeAtencion.desdeDTO(
   [1, 2, 3, 4, 5, 6].map((diaSemana) => ({ diaSemana, apertura: '09:00', cierre: '18:00' })),
 )

@@ -58,7 +58,15 @@ describe('ConsultarSalon', () => {
       horasParaConfirmar: 8,
       diasLibres: [],
       zonaHoraria: 'America/Tegucigalpa',
+      maxServiciosPorCita: 3,
     });
+  });
+
+  // La pagina no deja marcar mas servicios de los que permite la duena (el
+  // servidor lo revisa igual al agendar).
+  it('publica cuantos servicios se pueden juntar en una cita', async () => {
+    const conUno = { ...configuracion, maxServiciosPorCita: 1 };
+    expect((await consultar({ configuracion: conUno, dias: [lunes] })).reservas?.maxServiciosPorCita).toBe(1);
   });
 
   // La clienta agenda la cita en su propio calendario (Google, iPhone): con la

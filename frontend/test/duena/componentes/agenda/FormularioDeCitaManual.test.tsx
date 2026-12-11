@@ -54,7 +54,8 @@ describe('FormularioDeCitaManual', () => {
     dibujar(BorradorDeCitaManual.vacio('2026-11-26').alternarServicio(5).alternarServicio(3))
 
     expect((screen.getByRole('checkbox', { name: /Manicure/ }) as HTMLInputElement).checked).toBe(true)
-    expect(screen.getByRole('status').textContent).toBe('Manicure + Corte · 1 h 45 min · L 550.00')
+    // Los lempiras llevan un espacio que no se corta entre la L y el numero.
+    expect(screen.getByRole('status').textContent?.replace(/\s/g, ' ')).toBe('Manicure + Corte · 1 h 45 min · L 550.00')
   })
 
   it('sin servicios elegidos no muestra total', () => {

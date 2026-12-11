@@ -894,6 +894,66 @@
   width: 100%;
 }
 
+/* Servicios de la cita manual: una casilla por servicio y el total debajo. */
+.servicios-de-la-cita {
+  min-width: 0; /* un fieldset no se encoge sin esto */
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.servicios-de-la-cita legend {
+  padding: 0;
+}
+
+.servicios-de-la-cita__lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 8px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.servicios-de-la-cita__opcion {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 2px 10px;
+  min-height: 44px;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  padding: 8px 12px;
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+.servicios-de-la-cita__opcion:has(input:checked) {
+  border-color: var(--color-gold);
+}
+
+.campo-panel .servicios-de-la-cita__opcion input {
+  grid-row: span 2;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--color-gold);
+}
+
+.servicios-de-la-cita__opcion:has(input:checked) .servicios-de-la-cita__nombre {
+  color: var(--color-gold);
+}
+
+.servicios-de-la-cita__detalle {
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.servicios-de-la-cita__total {
+  margin: 8px 0 0;
+  font-weight: 500;
+}
+
 .campo-panel__ayuda {
   color: var(--color-muted);
   font-size: 14px;

@@ -4,6 +4,7 @@
 
 import type { FormEvent } from 'react'
 import { ListaDeErrores } from '../../../compartido/componentes/ListaDeErrores.tsx'
+import { formatearDuracion, formatearLempiras } from '../../../compartido/utils/formato.ts'
 import type { BorradorDeCitaManual } from '../../features/agenda/BorradorDeCitaManual.ts'
 import type { ServicioDelPanel } from '../../features/catalogo/ServicioDelPanel.ts'
 
@@ -18,7 +19,8 @@ interface Props {
 }
 
 export function FormularioDeCitaManual({ borrador, servicios, guardando, errores, onCambiar, onEnviar, onCancelar }: Props) {
-  const { servicioId, fecha, inicio, nombre, telefono } = borrador.campos
+  const { fecha, inicio, nombre, telefono } = borrador.campos
+  const total = borrador.totalCon(servicios.map(({ servicio }) => servicio))
 
   function enviar(evento: FormEvent<HTMLFormElement>): void {
     evento.preventDefault()
@@ -32,22 +34,32 @@ export function FormularioDeCitaManual({ borrador, servicios, guardando, errores
         Para una clienta que llamo o escribio. Queda confirmada y podes elegir cualquier hora dentro del horario.
       </p>
 
-      <div className="campo-panel">
-        <label htmlFor="cita-manual-servicio">Servicio</label>
-        <select
-          id="cita-manual-servicio"
-          value={servicioId ?? ''}
-          onChange={(evento) => onCambiar(borrador.con({ servicioId: Number(evento.target.value) || null }))}
-          required
-        >
-          <option value="">Elegi un servicio</option>
+      <fieldset className="campo-panel servicios-de-la-cita">
+        <legend>Servicios</legend>
+        <p className="campo-panel__ayuda">Se hacen seguidos, en el orden en que los marques.</p>
+        <ul className="servicios-de-la-cita__lista">
           {servicios.map(({ servicio }) => (
-            <option key={servicio.id} value={servicio.id}>
-              {`${servicio.nombre} · ${servicio.duracionFormateada()} · ${servicio.precioFormateado()}`}
-            </option>
+            <li key={servicio.id}>
+              <label className="servicios-de-la-cita__opcion">
+                <input
+                  type="checkbox"
+                  checked={borrador.estaElegido(servicio.id)}
+                  onChange={() => onCambiar(borrador.alternarServicio(servicio.id))}
+                />
+                <span className="servicios-de-la-cita__nombre">{servicio.nombre}</span>
+                <span className="servicios-de-la-cita__detalle">
+                  {`${servicio.duracionFormateada()} · ${servicio.precioFormateado()}`}
+                </span>
+              </label>
+            </li>
           ))}
-        </select>
-      </div>
+        </ul>
+        {total && (
+          <p className="servicios-de-la-cita__total" role="status">
+            {`${total.nombres} · ${formatearDuracion(total.duracionMin)} · ${formatearLempiras(total.precio)}`}
+          </p>
+        )}
+      </fieldset>
 
       <div className="formulario-panel__fila">
         <div className="campo-panel">

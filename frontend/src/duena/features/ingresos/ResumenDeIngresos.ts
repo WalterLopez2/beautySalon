@@ -85,13 +85,14 @@ export class ResumenDeIngresos {
   }
 
   serviciosMasVendidos(): ServicioVendido[] {
+    // Cada servicio de la cita cuenta por separado, con el precio que tuvo en ella.
     const porServicio = new Map<string, { servicioNombre: string; veces: number; total: number }>()
-    for (const cita of this.atendidasDelPeriodo) {
-      const actual = porServicio.get(cita.servicioNombre)
-      porServicio.set(cita.servicioNombre, {
-        servicioNombre: cita.servicioNombre,
+    for (const { nombre, precio } of this.atendidasDelPeriodo.flatMap((cita) => cita.servicios)) {
+      const actual = porServicio.get(nombre)
+      porServicio.set(nombre, {
+        servicioNombre: nombre,
         veces: (actual?.veces ?? 0) + 1,
-        total: (actual?.total ?? 0) + cita.precio,
+        total: (actual?.total ?? 0) + precio,
       })
     }
     return conProporcion([...porServicio.values()].sort((a, b) => b.total - a.total))

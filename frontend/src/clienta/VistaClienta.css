@@ -590,66 +590,254 @@
   background: var(--color-sand);
 }
 
-.formulario-cita {
+.reserva {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
-  max-width: 760px;
+  gap: 32px;
 }
 
-.paso {
-  min-width: 0; /* un fieldset no se encoge sin esto */
+/* Barra de pasos: una linea por paso (dorada hasta el actual) y debajo el
+   numero y el nombre. Los pasos ya abiertos son botones. */
+.barra-de-pasos {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
   margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.barra-de-pasos__paso {
+  display: grid;
+  gap: 10px;
+}
+
+.barra-de-pasos__paso::before {
+  content: '';
+  height: 3px;
+  border-radius: 2px;
+  background: var(--color-line);
+}
+
+.barra-de-pasos__paso--hecho::before,
+.barra-de-pasos__paso--actual::before {
+  background: var(--color-gold);
+}
+
+.barra-de-pasos__etiqueta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px; /* lo minimo para tocar con el dedo */
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+}
+
+button.barra-de-pasos__etiqueta {
+  cursor: pointer;
+}
+
+button.barra-de-pasos__etiqueta:hover {
+  color: var(--color-ink);
+}
+
+button.barra-de-pasos__etiqueta:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 3px;
+}
+
+.barra-de-pasos__paso--actual .barra-de-pasos__etiqueta {
+  color: var(--color-ink);
+  font-weight: 500;
+}
+
+.barra-de-pasos__numero {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  box-sizing: border-box;
   border: 1px solid var(--color-line);
-  border-radius: 18px;
-  padding: 22px 20px;
+  border-radius: 50%;
+  font-size: 13px;
+}
+
+.barra-de-pasos__paso--hecho .barra-de-pasos__numero {
+  border-color: var(--color-gold);
+  color: var(--color-gold);
+}
+
+.barra-de-pasos__paso--actual .barra-de-pasos__numero {
+  border-color: var(--color-gold);
+  background: var(--color-gold);
+  color: var(--color-on-gold);
+}
+
+/* El paso a la izquierda y "Tu cita" a la derecha; en pantallas angostas,
+   "Tu cita" baja debajo del paso. */
+.reserva__cuerpo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 40px;
+}
+
+.reserva__paso {
+  display: grid;
+  flex: 999 1 520px;
+  gap: 20px;
+  min-width: 0;
+}
+
+.reserva__titulo-del-paso {
+  margin: 0;
+  font: 600 30px/1.1 var(--fuente-titulos);
+}
+
+.reserva__titulo-del-paso:focus {
+  outline: none; /* recibe el foco al cambiar de paso, solo para anunciarlo */
+}
+
+.reserva__lateral {
+  display: grid;
+  flex: 1 1 320px;
+  gap: 20px;
+  min-width: 0;
+}
+
+/* Tarjeta "Tu cita": lo elegido, el total y el boton para seguir. */
+.tu-cita {
+  display: grid;
+  gap: 20px;
+  border: 1px solid var(--color-line);
+  border-radius: 20px;
+  padding: 28px;
   background: var(--color-surface);
 }
 
-.paso__titulo {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0 6px;
-  font: 500 22px var(--fuente-titulos);
+.tu-cita__titulo {
+  margin: 0;
+  color: var(--color-gold);
+  font: 500 13px var(--fuente-texto);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
-.paso__numero {
+.tu-cita__servicios {
+  margin: 0;
+  font: 600 28px/1.15 var(--fuente-titulos);
+}
+
+.tu-cita__duracion {
+  margin: 4px 0 0;
+  color: var(--color-muted);
+  font-size: 15px;
+}
+
+.tu-cita__detalle {
   display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: var(--color-gold);
-  color: var(--color-on-gold);
-  font: 400 15px var(--fuente-texto);
+  gap: 12px;
+  margin: 0;
+  border-top: 1px solid var(--color-line);
+  border-bottom: 1px solid var(--color-line);
+  padding: 16px 0;
 }
 
-/* Filas simples en dos columnas (una en el celular), sin cajas: el nombre a
-   la izquierda, la duracion y el precio a la derecha. */
+.tu-cita__detalle div,
+.tu-cita__total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tu-cita__detalle dt,
+.tu-cita__total span {
+  color: var(--color-muted);
+}
+
+.tu-cita__detalle dd {
+  margin: 0;
+  text-align: right;
+}
+
+.tu-cita__total {
+  margin: 0;
+}
+
+.tu-cita__total strong {
+  color: var(--color-gold);
+  font: 600 32px var(--fuente-titulos);
+}
+
+.tu-cita__boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  font-size: 16px;
+}
+
+.tu-cita__boton:disabled {
+  cursor: not-allowed;
+}
+
+/* Los servicios del paso 1, por categoria. */
+.grupo-de-servicios {
+  display: grid;
+  gap: 12px;
+}
+
+.grupo-de-servicios__titulo {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  color: var(--color-gold);
+  font: 500 13px var(--fuente-texto);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.grupo-de-servicios__cantidad {
+  color: var(--color-muted);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Cada servicio es una tarjeta: nombre y duracion, precio y un circulo que
+   se vuelve check dorado al elegirlo. */
 .opciones-servicio {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
-  gap: 4px 16px;
-  margin-top: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 12px;
 }
 
 .opcion-servicio {
   position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  border: 1px solid transparent;
-  border-radius: 12px;
-  padding: 10px 14px;
-  line-height: 1.35;
+  gap: 14px;
+  min-height: 76px;
+  box-sizing: border-box;
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  padding: 14px 16px 14px 18px;
+  background: var(--color-surface);
+  line-height: 1.3;
   cursor: pointer;
   transition: border-color 0.2s, background 0.2s;
 }
 
 .opcion-servicio:hover {
-  background: var(--color-sand);
+  border-color: var(--color-gold);
 }
 
 .opcion-servicio:has(input:disabled) {
@@ -658,7 +846,7 @@
 }
 
 .opcion-servicio:has(input:disabled):hover {
-  background: none;
+  border-color: var(--color-line);
 }
 
 /* Cuantos servicios se pueden elegir, arriba de la lista. */
@@ -670,10 +858,10 @@
 
 .opcion-servicio:has(input:checked) {
   border-color: var(--color-gold);
-  background: var(--color-background);
+  background: var(--color-sand);
 }
 
-/* El radio sigue ahi para el teclado y los lectores de pantalla. */
+/* La casilla sigue ahi para el teclado y los lectores de pantalla. */
 .opcion-servicio input {
   position: absolute;
   opacity: 0;
@@ -685,20 +873,48 @@
   outline-offset: 2px;
 }
 
+.opcion-servicio__texto {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+}
+
 .opcion-servicio__nombre {
-  font-weight: 400;
+  font-size: 17px;
+  font-weight: 500;
 }
 
 .opcion-servicio:has(input:checked) .opcion-servicio__nombre {
   color: var(--color-gold);
-  font-weight: 500;
 }
 
-.opcion-servicio__detalle {
-  flex: none;
+.opcion-servicio__duracion {
   color: var(--color-muted);
-  font-size: 13px;
+  font-size: 14px;
+}
+
+.opcion-servicio__precio {
+  font-weight: 500;
   white-space: nowrap;
+}
+
+.opcion-servicio__marca {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  border: 1px solid var(--color-line);
+  border-radius: 50%;
+  color: transparent;
+}
+
+.opcion-servicio:has(input:checked) .opcion-servicio__marca {
+  border-color: var(--color-gold);
+  background: var(--color-gold);
+  color: var(--color-on-gold);
 }
 
 .campo {
@@ -796,11 +1012,6 @@
   max-width: none;
 }
 
-.formulario-cita__confirmar {
-  display: grid;
-  gap: 16px;
-  justify-items: start;
-}
 
 .boton:disabled {
   opacity: 0.6;
@@ -920,26 +1131,7 @@
   font-size: 16px;
 }
 
-/* ----- Reservar: formulario y horario de atencion al costado ----- */
-
-.reservar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
-  grid-template-areas: 'formulario lateral';
-  align-items: start;
-  gap: 28px;
-}
-
-.reservar > .formulario-cita {
-  grid-area: formulario;
-  max-width: none;
-}
-
-.reservar__lateral {
-  position: sticky;
-  top: 88px; /* debajo del encabezado fijo */
-  grid-area: lateral;
-}
+/* ----- Reservar: horario de atencion ----- */
 
 .horario-atencion {
   border: 1px solid var(--color-line);
@@ -1306,20 +1498,6 @@
   }
 }
 
-@media (max-width: 900px) {
-  /* Una columna: el horario arriba del formulario. */
-  .reservar {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      'lateral'
-      'formulario';
-  }
-
-  .reservar__lateral {
-    position: static;
-  }
-}
-
 @media (max-width: 600px) {
   .contenedor {
     padding: 0 16px;
@@ -1357,8 +1535,24 @@
     margin-bottom: 22px;
   }
 
-  .paso {
-    padding: 16px 14px;
+  .tu-cita {
+    padding: 22px 20px;
+  }
+
+  /* En el celular el numero va arriba del nombre, para que entren los cuatro. */
+  .barra-de-pasos {
+    gap: 8px;
+  }
+
+  .barra-de-pasos__etiqueta {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    font-size: 13px;
+  }
+
+  .reserva__titulo-del-paso {
+    font-size: 26px;
   }
 
   .campo,

@@ -1,11 +1,18 @@
-// Seccion "Reservar": la clienta arma su cita paso a paso y la confirma. El
-// estado vive en `useAgendamiento` y las reglas en `SolicitudDeCita` y en el
-// caso de uso `AgendarCita`; esta seccion solo conecta cada paso con su parte
-// de la solicitud y, al terminar, muestra el comprobante.
+// Seccion "Reservar": la clienta arma su cita un paso a la vez (servicio, dia,
+// hora y datos) con la tarjeta "Tu cita" al lado, y la confirma. El estado
+// vive en `useAgendamiento` y `usePasoDeLaReserva`; las reglas, en
+// `SolicitudDeCita`, `AvanceDeLaReserva` y el caso de uso `AgendarCita`. Esta
+// seccion solo conecta cada paso con su parte y, al terminar, muestra el
+// comprobante.
 
-import type { FormEvent } from 'react'
+import { useEffect, useRef, type FormEvent } from 'react'
 import { ListaDeErrores } from '../../../compartido/componentes/ListaDeErrores.tsx'
-import type { Servicio } from '../../../compartido/dominio/Servicio.ts'
+import type { CatalogoServicios } from '../../../compartido/dominio/CatalogoServicios.ts'
+import {
+  AvanceDeLaReserva,
+  PASOS_DE_LA_RESERVA,
+  type PasoDeLaReserva,
+} from '../../features/agendamiento/AvanceDeLaReserva.ts'
 import type { PedidoDeServicio } from '../../features/agendamiento/PedidoDeServicio.ts'
 import type { PlazoDeReserva } from '../../features/agendamiento/PlazoDeReserva.ts'
 import type { HorarioDeAtencion } from '../../features/salon/HorarioDeAtencion.ts'
@@ -13,18 +20,19 @@ import type { Salon } from '../../features/salon/Salon.ts'
 import { useAgendaDelDia } from '../../hooks/useAgendaDelDia.ts'
 import type { CatalogoEnPantalla } from '../../hooks/useCatalogoServicios.ts'
 import { useAgendamiento } from '../../hooks/useAgendamiento.ts'
+import { usePasoDeLaReserva } from '../../hooks/usePasoDeLaReserva.ts'
 import type { SalonEnPantalla } from '../../hooks/useSalon.ts'
 import { AvisoConReintento } from '../AvisoConReintento.tsx'
 import { ContactoDelSalon } from '../ContactoDelSalon.tsx'
 import { SECCIONES } from '../secciones.ts'
 import { TablaDeHorario } from '../TablaDeHorario.tsx'
+import { BarraDePasos } from './BarraDePasos.tsx'
 import { CamposDeContacto } from './CamposDeContacto.tsx'
 import { ComprobanteDeCita } from './ComprobanteDeCita.tsx'
-import { PasoDelFormulario } from './PasoDelFormulario.tsx'
-import { ResumenDeLaSolicitud } from './ResumenDeLaSolicitud.tsx'
 import { SelectorDeFechaDeCita } from './SelectorDeFechaDeCita.tsx'
 import { SelectorDeHora } from './SelectorDeHora.tsx'
 import { SelectorDeServicio } from './SelectorDeServicio.tsx'
+import { TarjetaTuCita } from './TarjetaTuCita.tsx'
 
 interface Props {
   catalogoEnPantalla: CatalogoEnPantalla
@@ -87,24 +95,19 @@ function ContenidoDeReservar({ catalogoEnPantalla, salonEnPantalla, servicioPedi
   }
 
   return (
-    <div className="reservar">
-      <aside className="reservar__lateral">
-        <TablaDeHorario horario={salon.horario} hoy={salon.plazo.primeraFecha} />
-      </aside>
-      <FormularioDeCita
-        servicios={catalogo.todos()}
-        plazo={salon.plazo}
-        horario={salon.horario}
-        telefono={salon.telefono}
-        salon={salon}
-        servicioPedido={servicioPedido}
-      />
-    </div>
+    <FormularioDeCita
+      catalogo={catalogo}
+      plazo={salon.plazo}
+      horario={salon.horario}
+      telefono={salon.telefono}
+      salon={salon}
+      servicioPedido={servicioPedido}
+    />
   )
 }
 
 interface PropsDelFormulario {
-  servicios: readonly Servicio[]
+  catalogo: CatalogoServicios
   plazo: PlazoDeReserva
   horario: HorarioDeAtencion
   telefono: string | null
@@ -112,14 +115,20 @@ interface PropsDelFormulario {
   servicioPedido: PedidoDeServicio | null
 }
 
-function FormularioDeCita({ servicios, plazo, horario, telefono, salon, servicioPedido }: PropsDelFormulario) {
+function FormularioDeCita({ catalogo, plazo, horario, telefono, salon, servicioPedido }: PropsDelFormulario) {
   const agendamiento = useAgendamiento(plazo, undefined, servicioPedido)
   const { solicitud, citaConfirmada, enviando, errores } = agendamiento
   // Vive aqui, y no en el paso de la hora, para poder refrescarla si falla el envio.
   const disponibilidad = useAgendaDelDia(plazo.permite(solicitud.fecha) ? solicitud.fecha : '', solicitud.duracionMin())
+  const avance = new AvanceDeLaReserva(solicitud, plazo)
+  const pasos = usePasoDeLaReserva(avance)
+  const { paso } = pasos
+  const datosDelPaso = PASOS_DE_LA_RESERVA.find(({ id }) => id === paso) ?? PASOS_DE_LA_RESERVA[0]
+  const tituloDelPaso = useFocoAlCambiarDePaso(paso)
 
   function agendarOtra(): void {
     agendamiento.reiniciar()
+    pasos.reiniciar()
     disponibilidad.recargar()
   }
 
@@ -135,7 +144,8 @@ function FormularioDeCita({ servicios, plazo, horario, telefono, salon, servicio
   }
 
   // `noValidate`: las reglas son las del dominio, con mensajes en espanol y
-  // las mismas que revisa el backend, no las del navegador.
+  // las mismas que revisa el backend, no las del navegador. El unico boton
+  // que envia es "Confirmar mi cita", en el ultimo paso.
   function alEnviar(evento: FormEvent<HTMLFormElement>): void {
     evento.preventDefault()
     void agendamiento.enviar().then((horasDesactualizadas) => {
@@ -144,48 +154,82 @@ function FormularioDeCita({ servicios, plazo, horario, telefono, salon, servicio
   }
 
   return (
-    <form className="formulario-cita" noValidate onSubmit={alEnviar}>
-      <PasoDelFormulario numero={1} titulo="Elige tu servicio">
-        <SelectorDeServicio
-          servicios={servicios}
-          elegidos={solicitud.servicios}
-          maximo={plazo.maxServiciosPorCita}
-          alAlternar={agendamiento.alternarServicio}
-        />
-      </PasoDelFormulario>
+    <form className="reserva" noValidate onSubmit={alEnviar}>
+      <BarraDePasos actual={paso} puedeIrA={(destino) => avance.puedeIrA(destino)} onIr={pasos.ir} />
 
-      <PasoDelFormulario numero={2} titulo="Elige el dia">
-        <SelectorDeFechaDeCita
-          fecha={solicitud.fecha}
-          plazo={plazo}
-          horario={horario}
-          alElegir={agendamiento.elegirFecha}
-        />
-      </PasoDelFormulario>
+      <div className="reserva__cuerpo">
+        <section className="reserva__paso" aria-labelledby="titulo-del-paso">
+          <h3 id="titulo-del-paso" ref={tituloDelPaso} tabIndex={-1} className="reserva__titulo-del-paso">
+            {datosDelPaso.encabezado}
+          </h3>
 
-      <PasoDelFormulario numero={3} titulo="Elige la hora">
-        <SelectorDeHora
-          hayServicios={solicitud.servicios.length > 0}
-          fecha={solicitud.fecha}
-          plazo={plazo}
-          disponibilidad={disponibilidad}
-          horaElegida={solicitud.hora}
-          alElegir={agendamiento.elegirHora}
-        />
-      </PasoDelFormulario>
+          {paso === 'servicio' && (
+            <SelectorDeServicio
+              catalogo={catalogo}
+              elegidos={solicitud.servicios}
+              maximo={plazo.maxServiciosPorCita}
+              alAlternar={agendamiento.alternarServicio}
+            />
+          )}
+          {paso === 'dia' && (
+            <SelectorDeFechaDeCita
+              fecha={solicitud.fecha}
+              plazo={plazo}
+              horario={horario}
+              alElegir={agendamiento.elegirFecha}
+            />
+          )}
+          {paso === 'hora' && (
+            <SelectorDeHora
+              hayServicios={solicitud.servicios.length > 0}
+              fecha={solicitud.fecha}
+              plazo={plazo}
+              disponibilidad={disponibilidad}
+              horaElegida={solicitud.hora}
+              alElegir={agendamiento.elegirHora}
+            />
+          )}
+          {paso === 'datos' && (
+            <CamposDeContacto contacto={solicitud.contacto} alCambiar={agendamiento.cambiarContacto} />
+          )}
+        </section>
 
-      <PasoDelFormulario numero={4} titulo="Tus datos">
-        <CamposDeContacto contacto={solicitud.contacto} alCambiar={agendamiento.cambiarContacto} />
-      </PasoDelFormulario>
-
-      <div className="formulario-cita__confirmar">
-        <ResumenDeLaSolicitud solicitud={solicitud} />
-        <ListaDeErrores errores={errores} />
-        {errores.length > 0 && <ContactoDelSalon telefono={telefono} />}
-        <button type="submit" className="boton" disabled={enviando}>
-          {enviando ? 'Agendando...' : 'Confirmar mi cita'}
-        </button>
+        <aside className="reserva__lateral" aria-label="Resumen de tu cita">
+          <TarjetaTuCita
+            solicitud={solicitud}
+            textoParaContinuar={datosDelPaso.continuar}
+            puedeContinuar={avance.estaCompleto(paso)}
+            enviando={enviando}
+            alContinuar={pasos.continuar}
+          />
+          <ListaDeErrores errores={errores} />
+          {errores.length > 0 && <ContactoDelSalon telefono={telefono} />}
+          <TablaDeHorario horario={horario} hoy={plazo.primeraFecha} />
+        </aside>
       </div>
     </form>
   )
+}
+
+// Al cambiar de paso, el foco va al titulo del nuevo: el lector de pantalla
+// lo anuncia y, en el celular, la pantalla sube al principio del paso. No lo
+// hace al abrir la pagina.
+function useFocoAlCambiarDePaso(paso: PasoDeLaReserva) {
+  const titulo = useRef<HTMLHeadingElement>(null)
+  const pasoAnterior = useRef(paso)
+
+  useEffect(() => {
+    if (pasoAnterior.current === paso) return
+    pasoAnterior.current = paso
+    const elemento = titulo.current
+    if (!elemento) return
+    elemento.focus({ preventScroll: true })
+    // Si el titulo quedo tapado por el encabezado fijo o fuera de la
+    // pantalla, sube hasta el (scroll-padding-top deja lugar al encabezado).
+    const debajoDelEncabezado = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0
+    const { top } = elemento.getBoundingClientRect()
+    if (top < debajoDelEncabezado || top > window.innerHeight) elemento.scrollIntoView({ block: 'start' })
+  }, [paso])
+
+  return titulo
 }

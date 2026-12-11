@@ -95,9 +95,10 @@ test('una clienta reserva una cita y recibe su codigo de consulta', async ({ pag
   await page.goto('/')
   const reservar = page.locator('#reservar')
 
-  // Act: los cuatro pasos, uno a la vez.
+  // Act: los cuatro pasos, uno a la vez. Sin servicio no se puede seguir.
   // El servicio (una casilla) y la hora (un radio) son etiquetas con estilo
   // sobre el control oculto: se toca el texto visible, como lo haria la clienta.
+  await expect(reservar.getByRole('button', { name: 'Continuar: elige el dia' })).toBeDisabled()
   await reservar.locator('label.opcion-servicio', { hasText: 'Manicure' }).click()
   await expect(reservar.getByRole('checkbox', { name: /Manicure/ })).toBeChecked()
   await reservar.getByRole('button', { name: 'Continuar: elige el dia' }).click()

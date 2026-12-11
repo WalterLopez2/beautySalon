@@ -30,6 +30,8 @@ export interface SalonPublico {
     // La que eligio la duena (IANA, como "America/Tegucigalpa"). La pagina la
     // usa para agendar la cita en el calendario de la clienta a la hora real.
     zonaHoraria: string;
+    // Cuantos servicios se pueden juntar en una cita (lo decide la duena).
+    maxServiciosPorCita: number;
   } | null;
   // Solo los dias que abre, de lunes a domingo. Vacio = sin horario.
   diasDeAtencion: DiaDeAtencionPublico[];
@@ -68,7 +70,7 @@ export class ConsultarSalon {
     const publico = { informacion, preguntas: preguntasFrecuentes, versionDelLogo };
     if (!semanal || semanal.dias.length === 0) return { ...publico, reservas: null, diasDeAtencion: [] };
 
-    const { zonaHoraria, diasDeAnticipacion, horasParaConfirmar } = semanal.configuracion;
+    const { zonaHoraria, diasDeAnticipacion, horasParaConfirmar, maxServiciosPorCita } = semanal.configuracion;
     const { fecha: hoy, minuto } = momentoEn(zonaHoraria, this.reloj());
     const ultimaFecha = sumarDias(hoy, diasDeAnticipacion);
     const bloqueos = await this.fuentes.bloqueos.entre(hoy, ultimaFecha);
@@ -81,6 +83,7 @@ export class ConsultarSalon {
         horasParaConfirmar,
         diasLibres: fechasCerradas(bloqueos, hoy, ultimaFecha),
         zonaHoraria,
+        maxServiciosPorCita,
       },
       diasDeAtencion: aDiasPublicos(semanal.dias),
     };

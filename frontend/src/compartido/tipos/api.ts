@@ -52,6 +52,7 @@ export interface PlazoDeReservaDTO {
   horasParaConfirmar: number
   diasLibres: string[] // YYYY-MM-DD que la duena cerro completos (sin motivo)
   zonaHoraria: string // IANA, por ejemplo America/Tegucigalpa
+  maxServiciosPorCita: number // cuantos servicios se pueden juntar en una cita
 }
 
 // Lo que la duena escribe de una pregunta frecuente.

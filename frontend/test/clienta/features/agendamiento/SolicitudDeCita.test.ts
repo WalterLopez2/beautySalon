@@ -46,6 +46,10 @@ describe('SolicitudDeCita con varios servicios', () => {
     expect(SolicitudDeCita.vacia().precio()).toBe(0)
   })
 
+  it('sin servicios no hay franja aunque haya hora', () => {
+    expect(SolicitudDeCita.vacia().conHora('10:00').franja()).toBeNull()
+  })
+
   it('la franja dura lo que suman los servicios', () => {
     const franja = conCorteYManicura.conHora('10:00').franja()
 
@@ -68,8 +72,8 @@ describe('SolicitudDeCita con varios servicios', () => {
       expect(pedido.servicios).toEqual([MANICURA, CORTE])
     })
 
-    it('si ya estaba elegido no se repite ni se quita', () => {
-      expect(conCorteYManicura.conServicioPedido(CORTE, MAXIMO).servicios).toEqual([CORTE, MANICURA])
+    it('si ya estaba elegido no se repite ni se quita, aunque haya lugar', () => {
+      expect(conCorteYManicura.conServicioPedido(CORTE, MAXIMO + 1).servicios).toEqual([CORTE, MANICURA])
     })
 
     it('si ya se llego al maximo queda lo que habia', () => {

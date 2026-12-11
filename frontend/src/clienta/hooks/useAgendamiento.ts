@@ -19,7 +19,8 @@ interface Agendamiento {
   citaConfirmada: CitaAgendada | null
   enviando: boolean
   errores: string[]
-  elegirServicio: (servicio: Servicio) => void
+  // Marca o desmarca un servicio, hasta el maximo que puso la duena.
+  alternarServicio: (servicio: Servicio) => void
   elegirFecha: (fecha: string) => void
   elegirHora: (hora: string) => void
   cambiarContacto: (cambios: Partial<ContactoDTO>) => void
@@ -30,8 +31,8 @@ interface Agendamiento {
 
 const CONFLICTO = 409
 
-function conElPedido(solicitud: SolicitudDeCita, pedido: PedidoDeServicio | null): SolicitudDeCita {
-  return pedido ? solicitud.conServicio(pedido.servicio) : solicitud
+function conElPedido(solicitud: SolicitudDeCita, pedido: PedidoDeServicio | null, maximo: number): SolicitudDeCita {
+  return pedido ? solicitud.conServicioPedido(pedido.servicio, maximo) : solicitud
 }
 
 // `pedido`: el servicio que la clienta eligio desde "Servicios" (null si no pidio).
@@ -40,17 +41,18 @@ export function useAgendamiento(
   caso: AgendarCita = contenedor.agendarCita,
   pedido: PedidoDeServicio | null = null,
 ): Agendamiento {
-  const [solicitud, setSolicitud] = useState(() => conElPedido(SolicitudDeCita.vacia(), pedido))
+  const maximo = plazo.maxServiciosPorCita
+  const [solicitud, setSolicitud] = useState(() => conElPedido(SolicitudDeCita.vacia(), pedido, maximo))
   const [pedidoAplicado, setPedidoAplicado] = useState(pedido)
   const [citaConfirmada, setCitaConfirmada] = useState<CitaAgendada | null>(null)
   const [enviando, setEnviando] = useState(false)
   const [errores, setErrores] = useState<string[]>([])
 
-  // Un pedido nuevo se aplica mientras se dibuja (sin efecto): elige el
+  // Un pedido nuevo se aplica mientras se dibuja (sin efecto): suma el
   // servicio y deja el dia que la clienta ya habia elegido.
   if (pedido !== pedidoAplicado) {
     setPedidoAplicado(pedido)
-    setSolicitud(conElPedido(solicitud, pedido))
+    setSolicitud(conElPedido(solicitud, pedido, maximo))
   }
 
   // Al tocar el formulario se borran los errores: no se regana a la clienta
@@ -87,7 +89,7 @@ export function useAgendamiento(
     citaConfirmada,
     enviando,
     errores,
-    elegirServicio: (servicio) => actualizar(solicitud.conServicio(servicio)),
+    alternarServicio: (servicio) => actualizar(solicitud.alternarServicio(servicio, maximo)),
     elegirFecha: (fecha) => actualizar(solicitud.conFecha(fecha)),
     elegirHora: (hora) => actualizar(solicitud.conHora(hora)),
     cambiarContacto: (cambios) => actualizar(solicitud.conContacto(solicitud.contacto.con(cambios))),

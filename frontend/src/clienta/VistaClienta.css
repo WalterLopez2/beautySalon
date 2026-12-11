@@ -652,6 +652,22 @@
   background: var(--color-sand);
 }
 
+.opcion-servicio:has(input:disabled) {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.opcion-servicio:has(input:disabled):hover {
+  background: none;
+}
+
+/* Cuantos servicios se pueden elegir, arriba de la lista. */
+.paso__ayuda {
+  margin: 0 0 12px;
+  color: var(--color-muted);
+  font-size: 14px;
+}
+
 .opcion-servicio:has(input:checked) {
   border-color: var(--color-gold);
   background: var(--color-background);

@@ -1,5 +1,5 @@
-// Entre que dias se puede agendar y cuanto tarda en vencer una solicitud. Lo
-// decide la duena en el panel y llega del servidor, con la fecha del salon y
+// Entre que dias se puede agendar, cuanto tarda en vencer una solicitud y
+// cuantos servicios se pueden juntar en una cita. Lo decide la duena en el panel y llega del servidor, con la fecha del salon y
 // los dias libres que ella cerro completos.
 
 import type { PlazoDeReservaDTO } from '../../../compartido/tipos/api.ts'
@@ -14,6 +14,7 @@ export class PlazoDeReserva {
   readonly primeraFecha: string
   readonly ultimaFecha: string
   readonly horasParaConfirmar: number
+  readonly maxServiciosPorCita: number
   private readonly diasLibres: ReadonlySet<string>
 
   constructor(
@@ -21,15 +22,17 @@ export class PlazoDeReserva {
     ultimaFecha: string,
     horasParaConfirmar: number,
     diasLibres: readonly string[],
+    maxServiciosPorCita: number,
   ) {
     this.primeraFecha = primeraFecha
     this.ultimaFecha = ultimaFecha
     this.horasParaConfirmar = horasParaConfirmar
     this.diasLibres = new Set(diasLibres)
+    this.maxServiciosPorCita = maxServiciosPorCita
   }
 
   static desdeDTO(dto: PlazoDeReservaDTO): PlazoDeReserva {
-    return new PlazoDeReserva(dto.hoy, dto.ultimaFecha, dto.horasParaConfirmar, dto.diasLibres)
+    return new PlazoDeReserva(dto.hoy, dto.ultimaFecha, dto.horasParaConfirmar, dto.diasLibres, dto.maxServiciosPorCita)
   }
 
   esDiaLibre(fecha: string): boolean {

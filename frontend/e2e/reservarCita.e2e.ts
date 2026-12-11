@@ -71,7 +71,7 @@ async function simularApi(page: Page): Promise<SolicitudDeCitaDTO[]> {
       solicitudes.push(solicitud)
       const agendada: CitaAgendadaDTO = {
         id: 77,
-        servicioId: solicitud.servicioId,
+        servicioId: solicitud.servicioIds[0],
         servicioNombre: 'Manicure',
         fecha: solicitud.fecha,
         inicio: solicitud.inicio,
@@ -132,7 +132,7 @@ test('una clienta reserva una cita y recibe su codigo de consulta', async ({ pag
   // ...y al servidor llego exactamente lo que eligio.
   expect(solicitudes).toEqual([
     {
-      servicioId: 2,
+      servicioIds: [2],
       fecha: '2026-11-27',
       inicio: '11:00',
       contacto: { nombre: 'Maria Lopez', telefono: '9988-7766', correo: null },

@@ -13,20 +13,21 @@ import type { Http } from '../../../../src/compartido/http/clienteHttp.ts'
 import { AgendarCitaManual, CitaManualInvalida } from '../../../../src/duena/features/agenda/AgendarCitaManual.ts'
 import { BorradorDeCitaManual } from '../../../../src/duena/features/agenda/BorradorDeCitaManual.ts'
 import { RepositorioAgendaHttp } from '../../../../src/duena/features/agenda/repositorioAgenda.ts'
+import { Servicio } from '../../../../src/compartido/dominio/Servicio.ts'
 import { citaDePrueba } from '../../../compartido/datosDePrueba.ts'
 
 const JUEVES = '2026-11-26'
 
 // Lo que la duena llenaria para Ana: corte a las 10:15 del jueves.
 const borradorCompleto = BorradorDeCitaManual.vacio(JUEVES).con({
-  servicioId: 3,
+  servicioIds: [3],
   inicio: '10:15',
   nombre: '  Ana Lopez ',
   telefono: ' 9999-0000 ',
 })
 
 const solicitudEsperada: SolicitudDeCitaDTO = {
-  servicioId: 3,
+  servicioIds: [3],
   fecha: JUEVES,
   inicio: '10:15',
   contacto: { nombre: 'Ana Lopez', telefono: '9999-0000', correo: null },
@@ -44,7 +45,7 @@ describe('BorradorDeCitaManual', () => {
 
   it('pide servicio, hora, nombre y telefono, con un mensaje por campo', () => {
     expect(BorradorDeCitaManual.vacio(JUEVES).errores()).toEqual([
-      'Elegi el servicio.',
+      'Elegi al menos un servicio.',
       'Escribi la hora.',
       'Escribi el nombre de la clienta.',
       TELEFONO_INVALIDO,
@@ -70,6 +71,40 @@ describe('BorradorDeCitaManual', () => {
 
   it('envia los datos sin espacios de mas y sin correo', () => {
     expect(borradorCompleto.aDTO()).toEqual(solicitudEsperada)
+  })
+})
+
+describe('BorradorDeCitaManual con varios servicios', () => {
+  const corte = new Servicio(3, 'Corte', '', 250, 45, 'Cabello')
+  const manicure = new Servicio(5, 'Manicure', '', 300, 60, 'Unas')
+  const catalogo = [corte, manicure]
+
+  it('marcar un servicio lo agrega al final: se hacen en ese orden', () => {
+    const borrador = BorradorDeCitaManual.vacio(JUEVES).alternarServicio(5).alternarServicio(3)
+
+    expect(borrador.campos.servicioIds).toEqual([5, 3])
+    expect(borrador.estaElegido(3)).toBe(true)
+  })
+
+  it('volver a marcarlo lo quita', () => {
+    const borrador = BorradorDeCitaManual.vacio(JUEVES).alternarServicio(5).alternarServicio(3).alternarServicio(5)
+
+    expect(borrador.campos.servicioIds).toEqual([3])
+    expect(borrador.estaElegido(5)).toBe(false)
+  })
+
+  it('suma la duracion y el precio de lo elegido, y junta los nombres en orden', () => {
+    const borrador = borradorCompleto.con({ servicioIds: [5, 3] })
+
+    expect(borrador.totalCon(catalogo)).toEqual({ nombres: 'Manicure + Corte', duracionMin: 105, precio: 550 })
+  })
+
+  it('sin servicios no hay total', () => {
+    expect(BorradorDeCitaManual.vacio(JUEVES).totalCon(catalogo)).toBeNull()
+  })
+
+  it('envia la lista en orden', () => {
+    expect(borradorCompleto.con({ servicioIds: [5, 3] }).aDTO().servicioIds).toEqual([5, 3])
   })
 })
 

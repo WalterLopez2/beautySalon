@@ -39,6 +39,54 @@ describe('HorarioDeAtencion', () => {
     })
   })
 
+  describe('tramos', () => {
+    it('junta los dias seguidos con las mismas horas, como en un cartel', () => {
+      // Act
+      const tramos = horarioDelSalon.tramos()
+
+      // Assert
+      expect(tramos.map(({ dias, horas }) => [dias, horas])).toEqual([
+        ['Lunes a viernes', { apertura: '09:00', cierre: '18:00' }],
+        ['Sabado', { apertura: '08:00', cierre: '13:00' }],
+        ['Domingo', null],
+      ])
+    })
+
+    it('dos dias seguidos iguales se nombran con "y"', () => {
+      // Arrange: sabado y domingo cerrados
+      const horario = HorarioDeAtencion.desdeDTO(
+        [1, 2, 3, 4, 5].map((diaSemana) => ({ diaSemana, apertura: '09:00', cierre: '18:00' })),
+      )
+
+      // Act + Assert
+      expect(horario.tramos().map(({ dias }) => dias)).toEqual(['Lunes a viernes', 'Sabado y domingo'])
+    })
+
+    it('no junta dias con horas distintas aunque abran a la misma hora', () => {
+      // Arrange
+      const horario = HorarioDeAtencion.desdeDTO([
+        { diaSemana: 1, apertura: '09:00', cierre: '18:00' },
+        { diaSemana: 2, apertura: '09:00', cierre: '17:00' },
+        { diaSemana: 3, apertura: '09:00', cierre: '18:00' },
+      ])
+
+      // Act + Assert
+      expect(horario.tramos().map(({ dias }) => dias)).toEqual([
+        'Lunes', 'Martes', 'Miercoles', 'Jueves a domingo',
+      ])
+    })
+
+    it('marca el tramo que incluye el dia de hoy', () => {
+      // Act
+      const tramos = horarioDelSalon.tramos(SABADO)
+
+      // Assert
+      expect(tramos.map(({ incluyeHoy }) => incluyeHoy)).toEqual([false, true, false])
+      expect(horarioDelSalon.tramos(JUEVES)[0].incluyeHoy).toBe(true)
+      expect(horarioDelSalon.tramos().some(({ incluyeHoy }) => incluyeHoy)).toBe(false)
+    })
+  })
+
   describe('abreEl', () => {
     it('abre los dias que tienen horas y no el domingo', () => {
       expect(horarioDelSalon.abreEl(LUNES)).toBe(true)

@@ -17,8 +17,13 @@ const SABADO = '2026-11-28'
 
 afterEach(cleanup)
 
+// La hora formateada lleva espacios que no se cortan: se comparan como espacios.
+function textoDe(fila: HTMLElement): string {
+  return (fila.textContent ?? '').replace(/\s+/g, ' ')
+}
+
 function filas(): string[] {
-  return within(screen.getByRole('list')).getAllByRole('listitem').map((fila) => fila.textContent ?? '')
+  return within(screen.getByRole('list')).getAllByRole('listitem').map(textoDe)
 }
 
 describe('TablaDeHorario', () => {
@@ -28,7 +33,7 @@ describe('TablaDeHorario', () => {
 
     // Assert
     expect(screen.getByRole('heading', { name: 'Horario de atencion' })).toBeTruthy()
-    expect(filas().map((fila) => fila.replace(/\s+/g, ' '))).toEqual([
+    expect(filas()).toEqual([
       'Lunes a viernes9:00 a. m. - 6:00 p. m.',
       'Sabado (hoy)8:00 a. m. - 1:00 p. m.',
       'DomingoCerrado',
@@ -43,7 +48,7 @@ describe('TablaDeHorario', () => {
     const marcados = within(screen.getByRole('list'))
       .getAllByRole('listitem')
       .filter((fila) => fila.getAttribute('aria-current') === 'date')
-    expect(marcados.map((fila) => fila.textContent)).toEqual(['Sabado (hoy)8:00 a. m. - 1:00 p. m.'])
+    expect(marcados.map(textoDe)).toEqual(['Sabado (hoy)8:00 a. m. - 1:00 p. m.'])
   })
 
   it('sin horario configurado no muestra nada', () => {

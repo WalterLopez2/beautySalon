@@ -76,6 +76,17 @@ describe('HorarioDeAtencion', () => {
       ])
     })
 
+    it('tampoco junta dias que cierran a la misma hora pero abren a otra', () => {
+      // Arrange
+      const horario = HorarioDeAtencion.desdeDTO([
+        { diaSemana: 1, apertura: '09:00', cierre: '18:00' },
+        { diaSemana: 2, apertura: '10:00', cierre: '18:00' },
+      ])
+
+      // Act + Assert
+      expect(horario.tramos().map(({ dias }) => dias)).toEqual(['Lunes', 'Martes', 'Miercoles a domingo'])
+    })
+
     it('marca el tramo que incluye el dia de hoy', () => {
       // Act
       const tramos = horarioDelSalon.tramos(SABADO)

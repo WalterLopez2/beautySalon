@@ -1,5 +1,5 @@
 {
-  "generado_at": "2026-12-10T03:41:01.479Z",
+  "generado_at": "2026-12-13T21:26:35.746Z",
   "motor": "postgres",
   "tablas": [
     {
@@ -56,8 +56,62 @@
       "politicas_rls": []
     },
     {
+      "nombre": "cita_servicios",
+      "filas": 2,
+      "columnas": [
+        {
+          "nombre": "cita_id",
+          "tipo": "integer",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "orden",
+          "tipo": "smallint",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "servicio_id",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "precio",
+          "tipo": "numeric(10,2)",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "duracion_min",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "cita_servicios_por_servicio",
+        "cita_servicios_sin_repetir"
+      ],
+      "relaciones": [
+        {
+          "columna": "cita_id",
+          "referencia": "citas.id"
+        },
+        {
+          "columna": "servicio_id",
+          "referencia": "servicios.id"
+        }
+      ],
+      "politicas_rls": [
+        "cita_servicios_anotar",
+        "cita_servicios_leer"
+      ]
+    },
+    {
       "nombre": "citas",
-      "filas": 1,
+      "filas": 2,
       "columnas": [
         {
           "nombre": "id",
@@ -233,6 +287,12 @@
           "tipo": "integer",
           "pk": false,
           "nulo": false
+        },
+        {
+          "nombre": "max_servicios_por_cita",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
         }
       ],
       "indices": [],
@@ -376,7 +436,7 @@
     },
     {
       "nombre": "migraciones",
-      "filas": 13,
+      "filas": 14,
       "columnas": [
         {
           "nombre": "nombre",
